@@ -5,7 +5,7 @@
     "zh-CN": "显卡使用率、显存、温度和功耗，以及游戏的帧率，给“性能监控”这类组件用。",
     "en": "GPU load, video memory, temperature and power, and games' frame rates, for widgets such as Performance monitor."
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "FullWidget",
   "run": "main.ps1",
   "idleMinutes": 2

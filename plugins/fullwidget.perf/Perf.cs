@@ -4,6 +4,7 @@
 //
 //   GPU load and memory: Windows' own "GPU Engine" and "GPU Adapter Memory" counters (PDH), the
 //     same numbers Task Manager shows; adapter names and sizes from DXGI.
+//   Temperature: what the graphics driver reports to Windows (as in Task Manager), for any brand.
 //   NVIDIA: temperature, power, clock and fan from nvidia-smi, when the driver has it.
 //   Frame rate: the Present calls of Direct3D 9–12 programs, counted from Windows' event tracing
 //     (ETW). Windows lets only administrators and members of "Performance Log Users" listen, so
@@ -109,6 +110,10 @@ public static class FwPerf
     {
         public string Name, Luid;
         public long Dedicated;
+        public uint LuidLow;
+        public int LuidHigh;
+        public uint Kmt;         // its handle for D3DKMTQueryAdapterInfo, 0 when not open
+        public bool NoTemp;      // the driver doesn't report a temperature: don't ask again
     }
 
     public static class Gpu
@@ -147,7 +152,7 @@ public static class FwPerf
                         string luid = string.Format("0x{0:X8}_0x{1:X8}", d.LuidHigh, d.LuidLow);
                         bool seen = false;
                         foreach (var x in Adapters) if (x.Luid == luid) seen = true;
-                        if (!seen) Adapters.Add(new Adapter { Name = d.Description.Trim(), Luid = luid, Dedicated = (long)d.DedicatedVideoMemory.ToUInt64() });
+                        if (!seen) Adapters.Add(new Adapter { Name = d.Description.Trim(), Luid = luid, Dedicated = (long)d.DedicatedVideoMemory.ToUInt64(), LuidLow = d.LuidLow, LuidHigh = d.LuidHigh });
                     }
                     finally { Marshal.ReleaseComObject(a); }
                 }
@@ -201,7 +206,7 @@ public static class FwPerf
                     { "vramUsed", hasD ? (object)(long)dUsed : null },
                     { "vramTotal", a.Dedicated > 0 ? (object)a.Dedicated : null },
                     { "sharedUsed", (long)sUsed },
-                    { "temp", null }, { "power", null }, { "powerLimit", null }, { "clock", null }, { "fan", null },
+                    { "temp", Temperature(a) }, { "power", null }, { "powerLimit", null }, { "clock", null }, { "fan", null },
                 };
                 Dictionary<string, object> s;
                 if (smi != null && smi.TryGetValue(a.Name, out s) && used.Add(a.Name))
@@ -210,6 +215,51 @@ public static class FwPerf
             }
             return list;
         }
+
+        /// The temperature the driver reports to Windows, in °C (what Task Manager shows for a
+        /// graphics card: NVIDIA, AMD and Intel Arc; built-in graphics usually report none). WDDM 2.4
+        /// and later, no administrator needed. nvidia-smi's reading, when there is one, replaces it.
+        static object Temperature(Adapter a)
+        {
+            if (a.NoTemp) return null;
+            try
+            {
+                if (a.Kmt == 0)
+                {
+                    var open = new D3DKMT_OPENADAPTERFROMLUID { LuidLow = a.LuidLow, LuidHigh = a.LuidHigh };
+                    if (D3DKMTOpenAdapterFromLuid(ref open) != 0) { a.NoTemp = true; return null; }
+                    a.Kmt = open.hAdapter;
+                }
+                int size = Marshal.SizeOf(typeof(D3DKMT_ADAPTER_PERFDATA));
+                IntPtr buf = Marshal.AllocHGlobal(size);
+                try
+                {
+                    Marshal.StructureToPtr(new D3DKMT_ADAPTER_PERFDATA(), buf, false);
+                    var q = new D3DKMT_QUERYADAPTERINFO { hAdapter = a.Kmt, Type = 62 /* KMTQAITYPE_ADAPTERPERFDATA */, pPrivateDriverData = buf, PrivateDriverDataSize = (uint)size };
+                    if (D3DKMTQueryAdapterInfo(ref q) != 0) { a.NoTemp = true; return null; }
+                    var perf = (D3DKMT_ADAPTER_PERFDATA)Marshal.PtrToStructure(buf, typeof(D3DKMT_ADAPTER_PERFDATA));
+                    // tenths of a degree; 0 means none (built-in graphics, or a card that is asleep)
+                    return perf.Temperature > 0 && perf.Temperature < 1500 ? (object)Math.Round(perf.Temperature / 10.0, 1) : null;
+                }
+                finally { Marshal.FreeHGlobal(buf); }
+            }
+            catch (Exception e) { a.NoTemp = true; Log("GPU temperature: " + e.Message); return null; }
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct D3DKMT_OPENADAPTERFROMLUID { public uint LuidLow; public int LuidHigh; public uint hAdapter; }
+        [StructLayout(LayoutKind.Sequential)]
+        struct D3DKMT_QUERYADAPTERINFO { public uint hAdapter; public int Type; public IntPtr pPrivateDriverData; public uint PrivateDriverDataSize; }
+        [StructLayout(LayoutKind.Sequential)]
+        struct D3DKMT_ADAPTER_PERFDATA
+        {
+            public uint PhysicalAdapterIndex;
+            public ulong MemoryFrequency, MaxMemoryFrequency, MaxMemoryFrequencyOC, MemoryBandwidth, PCIEBandwidth;
+            public uint FanRPM, Power, Temperature;
+            public byte PowerStateOverride;
+        }
+        [DllImport("gdi32.dll")] static extern int D3DKMTOpenAdapterFromLuid(ref D3DKMT_OPENADAPTERFROMLUID open);
+        [DllImport("gdi32.dll")] static extern int D3DKMTQueryAdapterInfo(ref D3DKMT_QUERYADAPTERINFO query);
 
         static void Add(Dictionary<string, double> d, string instance, double v)
         {
