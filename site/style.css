@@ -163,3 +163,10 @@ dialog[open] { animation: rise 0.28s var(--slide); }
 pre.cmd { margin: 6px 0 0; padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); font-size: 13px; white-space: pre-wrap; word-break: break-all; }
 button.perm.link { border: 0; font: inherit; font-size: 12px; cursor: pointer; color: var(--fg); }
 button.perm.link:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* themes (FullWidget 2.0): a wide picture of a desktop in that theme */
+.looks-sec { background: linear-gradient(180deg, rgba(76, 194, 255, 0.06), transparent 70%); border-color: rgba(76, 194, 255, 0.18); }
+.looks { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.thumb.wide { aspect-ratio: 624 / 200; height: auto; padding: 0; overflow: hidden; }
+.thumb.wide img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; filter: none; }
+.thumb.wide.big { border-radius: 10px; }

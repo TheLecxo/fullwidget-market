@@ -1,0 +1,20 @@
+/* 櫻花信箋 (hmgvibe.sakura): Paper's look on pale pink letter paper. Paper's theme.css loads
+   first, so its fibre, ink check boxes and the countdown's seal stay; this only adds to it. */
+:root {
+  --w-rule: rgba(58, 42, 46, 0.18);
+  --w-track: rgba(200, 55, 93, 0.14);
+}
+
+/* a faint petal in the corner of every card */
+body::after {
+  content: "";
+  position: fixed;
+  right: -18px;
+  top: -18px;
+  width: 64px;
+  height: 64px;
+  border-radius: 60% 0 60% 0;
+  background: radial-gradient(circle at 35% 35%, rgba(200, 55, 93, 0.16), rgba(200, 55, 93, 0.04) 70%);
+  transform: rotate(18deg);
+  pointer-events: none;
+}

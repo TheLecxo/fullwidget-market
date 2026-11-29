@@ -1,4 +1,4 @@
-# Every pull request: review the widgets it adds or changes, and make sure the market still builds.
+# Every pull request: review the widgets and themes it adds or changes, and make sure the market still builds.
 # Runs with read-only access and never runs the widgets' own code.
 name: 檢查組件 / Check widgets
 on:
@@ -20,5 +20,10 @@ jobs:
         env:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           REPO_OWNER: ${{ github.repository_owner }}
-      - name: 試著打包全部組件 / Build everything
-        run: node scripts/build.mjs
+      - uses: actions/checkout@v4
+        with:
+          repository: hmgvibe/FullWidget
+          ref: ${{ vars.FULLWIDGET_REF || 'main' }}
+          path: .fullwidget
+      - name: 試著打包全部組件和主題 / Build everything
+        run: node scripts/build.mjs --fullwidget .fullwidget

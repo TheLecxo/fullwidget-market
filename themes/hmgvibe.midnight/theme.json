@@ -1,0 +1,21 @@
+{
+  "id": "hmgvibe.midnight",
+  "name": { "zh-TW": "午夜霓虹", "zh-CN": "午夜霓虹", "en": "Midnight Neon" },
+  "description": {
+    "zh-TW": "深藍玻璃卡片和會發光的青色數字，一套獨立的主題",
+    "zh-CN": "深蓝玻璃卡片和会发光的青色数字，一套独立的主题",
+    "en": "Deep blue glass cards and glowing cyan figures, a theme of its own"
+  },
+  "version": "1.0.0",
+  "author": "hmgvibe",
+  "appearance": {
+    "style": "transparent",
+    "shadow": true,
+    "background": "#0b1030",
+    "backgroundOpacity": 0.78,
+    "textColor": "#e6ecff",
+    "accentColor": "#38e1ff",
+    "radius": 14,
+    "padding": 16
+  }
+}

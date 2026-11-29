@@ -1,4 +1,4 @@
-# 投稿組件 / Submitting a widget
+# 投稿組件和主題 / Submitting a widget or a theme
 
 [English below](#english)
 
@@ -37,6 +37,23 @@
 
 在自己電腦上先檢查：`node scripts/check.mjs`（需要 Node.js 20 以上）。
 
+## 投稿主題（FullWidget 2.0 起）
+
+主題換掉所有組件的外觀。放在 `themes/你的GitHub帳號.主題名/`（資料夾名稱要和 id 一樣）：
+
+- `theme.json`：`id`、`name`、`description`（最好有繁中、簡中、英文）、`version`、`author`，`appearance` 放顏色和形狀（`background`、`backgroundOpacity`、`textColor`、`accentColor`、`radius`、`padding`、`fontFamily`、`style`、`shadow`）。
+- `base`：在哪一套內建主題的基礎上改（`instrument`、`type`、`paper`）。組件為那套主題做的專屬設計照樣有，例如「書桌上的紙」倒數日的印章；`data-theme` 也照樣是那套。不寫 `base` 就是一套獨立的主題，組件顯示基本的樣子。
+- `theme.css`（可以沒有）：會放進每個組件頁面，排在基礎主題的 CSS 後面。要針對單個組件就寫 `:root[data-widget="fullwidget.clock"] .time { … }`。
+- 字體和圖片放在主題資料夾裏，用相對路徑：`url(fonts/xxx.woff2)`。
+
+主題的規則：
+
+- 最多 10 MB、200 個檔案；只放 CSS、字體、圖片和說明文字。
+- 不能連到外面的網址（`https://…`、`//…`、外面的 `@import`）：主題的 CSS 在每個組件頁面裏，連出去等於每次打開都通知某個伺服器。
+- 帶了字體，就要附上字體的授權檔（例如 `fonts/OFL.txt`），而且授權要允許你再發佈。
+- 用 `content:` 放文字（例如把組件的字換掉）會標出來給審核的人看。
+- 預覽圖不用自己做：市場建置時會用真的時鐘和倒數日在這個主題下畫一張。
+
 ---
 
 ## English
@@ -62,3 +79,11 @@ The automatic check lists its findings on the pull request: fix every ❌; ⚠ n
 - `plugins/` holds FullWidget's official plugins only and takes no submissions. Your widget may use them: declare `plugin:fullwidget.<name>` (e.g. `plugin:fullwidget.perf`) and tell people without the plugin to get it under Add widgets → Online → Official plugins. `shell.run` and other `plugin:` permissions are for people's own widgets and aren't accepted.
 
 Check locally with `node scripts/check.mjs` (Node.js 20+).
+
+**Themes (FullWidget 2.0 and later)** change how every widget looks. Put one in `themes/<your-github-name>.<theme>/` (the folder named after the id):
+- `theme.json`: `id`, `name`, `description`, `version`, `author`, and `appearance` for colours and shapes (`background`, `backgroundOpacity`, `textColor`, `accentColor`, `radius`, `padding`, `fontFamily`, `style`, `shadow`).
+- `base`: the built-in theme it's made from (`instrument`, `type` or `paper`). The touches widgets have for that theme still apply (Paper's seal on the countdown, say), and `data-theme` still names it. Without `base` the theme stands alone and widgets show their plain look.
+- `theme.css` (optional) goes into every widget page, after the base theme's. Aim at one widget with `:root[data-widget="fullwidget.clock"] .time { … }`.
+- Fonts and pictures go in the theme's folder, with relative paths: `url(fonts/x.woff2)`.
+
+Theme rules: at most 10 MB and 200 files, CSS, fonts, pictures and text only; nothing from outside addresses (`https://…`, `//…`, an outside `@import`), as a theme's CSS is in every widget page; fonts come with their licence file (e.g. `fonts/OFL.txt`), which must let you share them; text put in with `content:` is pointed out to the reviewer. You don't make the preview picture: the market's build draws the real clock and countdown in your theme.

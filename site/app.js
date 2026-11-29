@@ -46,6 +46,15 @@ const WORDS = {
   "使用官方插件「{n}」": ["使用官方插件“{n}”", "Use the official plugin \"{n}\""],
   "讀取這個官方插件提供的資料。插件要另外安裝。": ["读取这个官方插件提供的数据。插件要另外安装。", "Reads what this official plugin provides. The plugin is installed separately."],
   "需要 FullWidget 1.4.0 以上": ["需要 FullWidget 1.4.0 以上", "Needs FullWidget 1.4.0 or later"],
+  // themes (FullWidget 2.0)
+  "主題": ["主题", "Themes"],
+  "THEMES_SUB": ["換掉所有組件的外觀：顏色、字體、卡片和小細節。在 FullWidget 2.0 以上的控制中心安裝。", "换掉所有组件的外观：颜色、字体、卡片和小细节。在 FullWidget 2.0 以上的控制中心安装。", "A new look for every widget: colours, fonts, cards and the little touches. Install them from the Control Center of FullWidget 2.0 or later."],
+  "基於「{n}」": ["基于“{n}”", "Made from {n}"],
+  "獨立主題": ["独立主题", "Stands alone"],
+  "BASED_HINT": ["在內建主題「{n}」的基礎上改的：組件為那套主題做的專屬設計照樣有。", "在内置主题“{n}”的基础上改的：组件为那套主题做的专属设计照样有。", "Made from the built-in theme {n}: the touches widgets have for it still apply."],
+  "ALONE_HINT": ["獨立的一套主題：組件為內建主題做的專屬設計不會套用，組件顯示基本的樣子。", "独立的一套主题：组件为内置主题做的专属设计不会套用，组件显示基本的样子。", "A theme of its own: the touches widgets have for the built-in themes don't apply, so widgets show their plain look."],
+  "THEME_HINT": ["在 FullWidget 控制中心 →「添加組件」→「線上」→「主題」安裝，再到「主題」頁切換（需要 2.0 以上）。", "在 FullWidget 控制中心 →“添加组件”→“在线”→“主题”安装，再到“主题”页切换（需要 2.0 以上）。", "Install it in the FullWidget Control Center: Add widgets → Online → Themes, then switch to it on the Themes page (2.0 or later)."],
+  "下載 .fwtheme": ["下载 .fwtheme", "Download .fwtheme"],
   // permissions
   "讀取系統資訊": ["读取系统信息", "Read system info"], "處理器、記憶體、網速、磁碟和電池的使用情況。": ["处理器、内存、网速、磁盘和电池的使用情况。", "CPU, memory, network speed, drives and battery."],
   "顯示通知": ["显示通知", "Show notifications"], "在螢幕角落彈出 Windows 通知。": ["在屏幕角落弹出 Windows 通知。", "Pops up Windows notifications."],
@@ -137,6 +146,47 @@ function pluginCard(p) {
   </article>`;
 }
 
+const BUILT_IN = Object.fromEntries(THEMES);
+const themePic = (th) => !th.preview ? null : typeof th.preview === "string" ? th.preview : th.preview[lang] || th.preview.en || Object.values(th.preview)[0];
+const baseName = (th) => esc(t(BUILT_IN[th.base] || th.base));
+
+function themeCard(th) {
+  const img = themePic(th);
+  return `<article class="card look" tabindex="0" data-look="${esc(th.id)}">
+    <div class="thumb wide">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ""}</div>
+    <div><h3>${esc(pick(th.name))}</h3><div class="by">${esc(th.author || "—")} · <span class="num">v${esc(th.version)}</span></div></div>
+    <p>${esc(pick(th.description))}</p>
+    <div class="perms"><span class="perm">${th.base ? t("基於「{n}」", { n: baseName(th) }) : esc(t("獨立主題"))}</span></div>
+  </article>`;
+}
+
+function openTheme(id) {
+  const th = data && (data.themes || []).find((x) => x.id === id);
+  if (!th) return;
+  const img = themePic(th);
+  $("detail").innerHTML = `
+    <div class="d-head"><div><h2>${esc(pick(th.name))}</h2><div class="by">${esc(th.author || "—")} · <span class="num">${esc(th.id)} · v${esc(th.version)}</span></div></div>
+      <button class="d-close" data-close aria-label="${esc(t("關閉"))}">×</button></div>
+    <div class="d-body">
+      <p>${esc(pick(th.description))}</p>
+      ${img ? `<div class="thumb wide big"><img src="${esc(img)}" alt=""></div>` : ""}
+      <p class="d-hint">${th.base ? t("BASED_HINT", { n: baseName(th) }) : esc(t("ALONE_HINT"))}</p>
+      <dl class="facts">
+        <div><dt>${esc(t("版本"))}</dt><dd class="num">${esc(th.version)}</dd></div>
+        <div><dt>${esc(t("更新"))}</dt><dd>${esc(day(th.updated))}</dd></div>
+        <div><dt>${esc(t("大小"))}</dt><dd class="num">${esc(kb(th.bytes))} · ${th.files} ${esc(t("檔案"))}</dd></div>
+        <div><dt>SHA-256</dt><dd class="num" title="${esc(th.sha256)}">${esc(th.sha256.slice(0, 16))}…</dd></div>
+      </dl>
+      <div class="d-actions">
+        <a class="btn primary" href="${esc(th.package)}" download><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>${esc(t("下載 .fwtheme"))}</a>
+        <a class="btn" href="${REPO}/tree/main/themes/${encodeURIComponent(th.id)}" target="_blank" rel="noopener">${esc(t("原始碼"))}</a>
+        <span class="d-hint">${esc(t("THEME_HINT"))}</span>
+      </div>
+    </div>`;
+  if (!$("detail").open) $("detail").showModal();
+  history.replaceState(null, "", `#theme-${encodeURIComponent(th.id)}`);
+}
+
 function render() {
   document.documentElement.lang = lang === "en" ? "en" : lang === "zh-CN" ? "zh-Hans" : "zh-Hant";
   document.title = `FullWidget ${t("組件市場")}`;
@@ -151,12 +201,17 @@ function render() {
   document.querySelectorAll(".langs button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
   $("themes").innerHTML = THEMES.map(([id, n]) => `<button data-theme="${id}" class="${theme === id ? "on" : ""}">${esc(t(n))}</button>`).join("");
 
+  $("t-looks").textContent = t("主題");
+  $("t-looks-sub").textContent = t("THEMES_SUB");
   $("t-official").textContent = t("官方插件");
   $("t-official-sub").textContent = t("OFFICIAL_SUB");
   if (!data) return;
   const plugins = (data.plugins || []).filter((p) => !query.trim() || `${p.id} ${JSON.stringify(p.name)} ${JSON.stringify(p.description)}`.toLowerCase().includes(query.trim().toLowerCase()));
   $("official").hidden = !plugins.length || !!cat;
   $("plugins").innerHTML = plugins.map(pluginCard).join("");
+  const looks = (data.themes || []).filter((th) => !query.trim() || `${th.id} ${th.author} ${JSON.stringify(th.name)} ${JSON.stringify(th.description)}`.toLowerCase().includes(query.trim().toLowerCase()));
+  $("looks-sec").hidden = !looks.length || !!cat;
+  $("looks").innerHTML = looks.map(themeCard).join("");
   const all = data.widgets;
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const text = (w) => [w.id, w.author, ...Object.values(typeof w.name === "object" ? w.name : { x: w.name }), ...Object.values(typeof w.description === "object" ? w.description : { x: w.description })].join(" ").toLowerCase();
@@ -234,6 +289,7 @@ async function load() {
     render();
     const id = decodeURIComponent(location.hash.slice(1));
     if (id.startsWith("plugin-")) openPlugin(id.slice(7));
+    else if (id.startsWith("theme-")) openTheme(id.slice(6));
     else if (id) openDetail(id);
   } catch {
     $("state").innerHTML = `${esc(t("暫時打不開組件清單"))}<br><button class="btn" id="retry">${esc(t("重試"))}</button>`;
@@ -250,7 +306,7 @@ document.addEventListener("click", (e) => {
   const l = e.target.closest("[data-lang]");
   if (l) {
     lang = l.dataset.lang; remember("lang", lang); render();
-    if ($("detail").open) { const h = decodeURIComponent(location.hash.slice(1)); if (h.startsWith("plugin-")) openPlugin(h.slice(7)); else openDetail(h); }
+    if ($("detail").open) { const h = decodeURIComponent(location.hash.slice(1)); if (h.startsWith("plugin-")) openPlugin(h.slice(7)); else if (h.startsWith("theme-")) openTheme(h.slice(6)); else openDetail(h); }
     return;
   }
   const th = e.target.closest("[data-theme]");
@@ -261,13 +317,15 @@ document.addEventListener("click", (e) => {
   if (o) { openDetail(o.dataset.open); return; }
   const pl = e.target.closest("[data-plugin]");
   if (pl) { openPlugin(pl.dataset.plugin); return; }
+  const lk = e.target.closest("[data-look]");
+  if (lk) { openTheme(lk.dataset.look); return; }
   const k = e.target.closest(".card");
   if (k) { openDetail(k.dataset.id); return; }
   if (e.target.closest("[data-close]") || e.target === $("detail")) $("detail").close();
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || !e.target.classList || !e.target.classList.contains("card")) return;
-  if (e.target.dataset.plugin) openPlugin(e.target.dataset.plugin); else openDetail(e.target.dataset.id);
+  if (e.target.dataset.plugin) openPlugin(e.target.dataset.plugin); else if (e.target.dataset.look) openTheme(e.target.dataset.look); else openDetail(e.target.dataset.id);
 });
 $("detail").addEventListener("close", () => history.replaceState(null, "", location.pathname + location.search));
 render();

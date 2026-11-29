@@ -1,6 +1,6 @@
-# Every change on main: pack the widgets and publish the website, index.json and the .fwz files
-# to GitHub Pages. While the repository is private (free accounts have no Pages there), it only
-# checks that everything still builds.
+# Every change on main: pack the widgets and themes, and publish the website, index.json, the .fwz
+# and .fwtheme files to GitHub Pages. While the repository is private (free accounts have no Pages
+# there), it only checks that everything still builds.
 name: 發佈市場 / Publish
 on:
   push:
@@ -23,7 +23,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/build.mjs
+      # themes' pictures are drawn with FullWidget's own widgets (its build/theme-previews.mjs);
+      # FULLWIDGET_REF (a repository variable) picks the branch, main by default
+      - uses: actions/checkout@v4
+        with:
+          repository: hmgvibe/FullWidget
+          ref: ${{ vars.FULLWIDGET_REF || 'main' }}
+          path: .fullwidget
+      - run: node scripts/build.mjs --fullwidget .fullwidget
       - if: ${{ !github.event.repository.private }}
         uses: actions/configure-pages@v5
       - if: ${{ !github.event.repository.private }}

@@ -2,3 +2,5 @@ _site/
 node_modules/
 .DS_Store
 Thumbs.db
+# FullWidget, checked out by the workflows to draw the themes' pictures
+.fullwidget/

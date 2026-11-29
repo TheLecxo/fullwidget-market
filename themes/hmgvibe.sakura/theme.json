@@ -1,0 +1,18 @@
+{
+  "id": "hmgvibe.sakura",
+  "name": { "zh-TW": "櫻花信箋", "zh-CN": "樱花信笺", "en": "Sakura Letter" },
+  "description": {
+    "zh-TW": "淡粉信紙、墨色字和櫻紅印章，從「書桌上的紙」改來",
+    "zh-CN": "淡粉信纸、墨色字和樱红印章，从“书桌上的纸”改来",
+    "en": "Pale pink letter paper, ink and a cherry-red seal, made from Paper"
+  },
+  "version": "1.0.0",
+  "author": "hmgvibe",
+  "base": "paper",
+  "appearance": {
+    "background": "#f8e9ec",
+    "textColor": "#3a2a2e",
+    "accentColor": "#c8375d",
+    "radius": 10
+  }
+}

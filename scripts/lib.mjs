@@ -189,6 +189,105 @@ export function checkPlugin(folder, { published } = {}) {
   return r;
 }
 
+// ── themes (FullWidget 2.0): themes/<id>/ with theme.json, theme.css, fonts and pictures ──
+
+export const THEMES = path.join(ROOT, "themes");
+/** The built-in themes: a theme may build on one of them ("base"), never take their ids. */
+export const BUILTIN_THEMES = ["instrument", "type", "paper"];
+const THEME_FILES = new Set([".json", ".css", ".woff2", ".woff", ".ttf", ".otf", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".txt", ".md", ""]);
+const FONT = /\.(woff2?|ttf|otf)$/i;
+const LICENSE = /(^|\/)(licen[cs]e|ofl|copying)[^/]*$/i;
+const APPEARANCE = { style: "string", background: "string", backgroundOpacity: "number", textColor: "string", accentColor: "string",
+  fontFamily: "string", fontScale: "number", radius: "number", shadow: "boolean", padding: "number", opacity: "number" };
+export const THEME_LIMITS = { bytes: 10 * 1024 * 1024, files: 200 };
+
+/** CSS without its comments, so a URL in a comment isn't taken for one. */
+const uncomment = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+/**
+ * Reviews one theme folder: { id, manifest, files, errors, warnings }, like checkWidget.
+ * A theme only changes how widgets look, and its CSS lands in every widget page: so it mustn't
+ * reach the network (each page would tell some server it's open), fonts come with their licence,
+ * and CSS that replaces text is pointed out to the reviewer.
+ */
+export function checkTheme(folder, { published } = {}) {
+  const dir = path.join(THEMES, folder);
+  const errors = [], warnings = [];
+  const r = { folder, id: folder, manifest: null, files: [], errors, warnings };
+  const file = path.join(dir, "theme.json");
+  if (!fs.existsSync(file)) { errors.push("沒有 theme.json / theme.json is missing"); return r; }
+  let m;
+  try { m = parseJsonc(fs.readFileSync(file, "utf8")); }
+  catch (e) { errors.push(`theme.json 格式有誤 / is not valid JSON: ${e.message}`); return r; }
+  r.manifest = m;
+
+  if (typeof m.id !== "string" || !ID.test(m.id)) errors.push(`id「${m.id}」不合規則：小寫英文、數字和 . _ -，2–64 個字元 / bad id`);
+  else {
+    if (m.id !== folder) errors.push(`資料夾名稱要和 id 一樣：themes/${m.id}/ / the folder must be named after the id`);
+    if (BUILTIN_THEMES.includes(m.id)) errors.push(`${m.id} 是內建主題的 id / ${m.id} is a built-in theme's id`);
+    for (const prefix of ["fullwidget.", "deskwidgets.", "user.", "my."])
+      if (m.id.startsWith(prefix)) errors.push(`${prefix} 開頭的 id 不能用，請改成「你的 GitHub 帳號.主題名」 / ids starting with ${prefix} are reserved`);
+    if (!m.id.includes(".")) errors.push("id 要寫成「你的 GitHub 帳號.主題名」，例如 octocat.sakura / the id must look like <github-name>.<theme>");
+  }
+  if (!pick(m.name)) errors.push("缺少 name / name is missing");
+  if (!pick(m.description)) warnings.push("沒有 description / no description");
+  if (typeof m.version !== "string" || !VERSION.test(m.version)) errors.push(`version「${m.version}」要像 1.0.0 / version must look like 1.0.0`);
+  if (!m.author) warnings.push("沒有 author / no author");
+  if (m.base != null && !BUILTIN_THEMES.includes(m.base))
+    errors.push(`base「${m.base}」要是內建主題之一：${BUILTIN_THEMES.join("、")}；獨立的主題不寫 base / base must be a built-in theme`);
+  if (m.base == null) warnings.push("沒有 base：獨立主題，組件為內建主題做的專屬設計不會套用 / stands alone: widgets show their plain look");
+  if (m.appearance != null && (typeof m.appearance !== "object" || Array.isArray(m.appearance))) errors.push("appearance 要是一個物件 / appearance must be an object");
+  for (const [k, v] of Object.entries(m.appearance && typeof m.appearance === "object" ? m.appearance : {})) {
+    if (!(k in APPEARANCE)) warnings.push(`appearance 裏的「${k}」FullWidget 不認得，會被忽略 / unknown appearance key`);
+    else if (typeof v !== APPEARANCE[k]) errors.push(`appearance.${k} 要是 ${APPEARANCE[k]} / appearance.${k} must be a ${APPEARANCE[k]}`);
+  }
+
+  if (!fs.existsSync(dir)) return r;
+  const files = r.files = listFiles(dir);
+  const total = files.reduce((s, f) => s + (f.bytes || 0), 0);
+  if (files.length > THEME_LIMITS.files) errors.push(`檔案太多（${files.length} 個，最多 ${THEME_LIMITS.files}）/ too many files`);
+  if (total > THEME_LIMITS.bytes) errors.push(`太大（${(total / 1048576).toFixed(1)} MB，最多 10 MB）/ too large`);
+  for (const f of files) {
+    if (f.link) errors.push(`${f.rel}：不能用捷徑或符號連結 / links are not allowed`);
+    if (!THEME_FILES.has(path.extname(f.rel).toLowerCase())) errors.push(`${f.rel}：主題裏只放 CSS、字體、圖片和說明 / a theme holds CSS, fonts, pictures and text only`);
+  }
+  if (files.some((f) => FONT.test(f.rel)) && !files.some((f) => LICENSE.test(f.rel)))
+    errors.push("帶了字體就要附上它的授權檔（例如 fonts/OFL.txt）/ fonts must come with their licence file");
+
+  const css = files.filter((f) => /\.css$/i.test(f.rel));
+  if (!files.some((f) => f.rel === "theme.css")) warnings.push("沒有 theme.css，只換顏色和形狀 / no theme.css: only colours and shapes change");
+  for (const f of css) {
+    // data: addresses go first, as an SVG inside one may hold url(#…) of its own
+    const text = uncomment(fs.readFileSync(path.join(dir, f.rel), "utf8"))
+      .replace(/url\(\s*(["'])data:[\s\S]*?\1\s*\)/gi, "url()").replace(/url\(\s*data:[^)]*\)/gi, "url()");
+    const at = path.posix.dirname(f.rel);
+    // nothing from the network: url(), @import and image-set() only point at the theme's own files
+    for (const hit of text.matchAll(/(?:url\(\s*(['"]?)\s*([^'")]*?)\s*\1\s*\)|@import\s+(?:url\(\s*)?['"]([^'"]+)['"])/gi)) {
+      const ref = hit[2] ?? hit[3];
+      if (!ref || ref.startsWith("data:") || ref.startsWith("#")) continue;
+      if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(ref)) { errors.push(`${f.rel}：不能連到外面的網址 ${ref}，字體和圖片要放在主題裏 / no outside addresses`); continue; }
+      const target = path.posix.normalize(path.posix.join(at, ref.split(/[?#]/)[0]));
+      if (target.startsWith("..") || target.startsWith("/")) errors.push(`${f.rel}：${ref} 指到主題外面 / points outside the theme`);
+      else if (!files.some((x) => x.rel === target)) errors.push(`${f.rel}：找不到 ${ref} / ${ref} not found`);
+    }
+    // text put in with content: can change what a widget says; a reviewer looks at it
+    for (const [, value] of text.matchAll(/content\s*:\s*([^;}]+)/gi)) {
+      const v = value.trim();
+      if (!/^(""|''|none|normal)(\s*!important)?$/i.test(v)) warnings.push(`⚠ ${f.rel}：content: ${v.slice(0, 40)}，看看有沒有改掉組件的文字 / check it doesn't replace a widget's text`);
+    }
+    if (/expression\s*\(|behavior\s*:|-moz-binding/i.test(text)) errors.push(`${f.rel}：不能用 expression / behavior / -moz-binding`);
+  }
+
+  if (published && m.version && published !== m.version && compareVersions(m.version, published) <= 0)
+    errors.push(`版本要比市場上的 ${published} 新 / the version must be higher than ${published}`);
+  if (published && published === m.version) r.unchangedVersion = true;
+  return r;
+}
+
+export function themeFolders() {
+  return fs.existsSync(THEMES) ? fs.readdirSync(THEMES, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name).sort() : [];
+}
+
 export function pluginFolders() {
   return fs.existsSync(PLUGINS) ? fs.readdirSync(PLUGINS, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name).sort() : [];
 }
