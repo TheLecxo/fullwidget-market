@@ -1,14 +1,15 @@
 // Builds the market website into _site/: the pages, index.json (the catalog FullWidget reads),
 // one .fwz package per widget, and each widget's icon and preview pictures; one .fwtheme per
-// theme, with its pictures.
+// theme, with its pictures; one .fwdesk per desk, with its picture.
 //   node scripts/build.mjs [--fullwidget <FullWidget source folder>]
 // Themes' pictures are drawn by FullWidget's build/theme-previews.mjs (the real widgets in that
 // theme, in a headless Chrome or Edge): give --fullwidget (or FULLWIDGET_SRC) to draw them. Without
 // it, or with a FullWidget that doesn't have that script yet, a theme's own preview.png is used.
+// Desks are checked against FullWidget's built-in widgets from the same folder.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { ROOT, WIDGETS, PLUGINS, THEMES, checkWidget, widgetFolders, checkPlugin, pluginFolders, checkTheme, themeFolders, git, zip, sha256 } from "./lib.mjs";
+import { ROOT, WIDGETS, PLUGINS, THEMES, DESKS, checkWidget, widgetFolders, checkPlugin, pluginFolders, checkTheme, themeFolders, checkDesk, deskFolders, git, zip, sha256 } from "./lib.mjs";
 
 const argv = process.argv.slice(2);
 const fullwidget = argv.includes("--fullwidget") ? path.resolve(argv[argv.indexOf("--fullwidget") + 1]) : process.env.FULLWIDGET_SRC ? path.resolve(process.env.FULLWIDGET_SRC) : null;
@@ -148,14 +149,53 @@ for (const th of themes) {
   } else th.preview = null;
 }
 
+// desks: a .fwdesk each (desk.json, its picture, its wallpaper), and its picture for the pages
+const desks = [];
+for (const folder of deskFolders()) {
+  const r = checkDesk(folder, { fullwidget });
+  if (r.errors.length) {
+    failed++;
+    console.error(`✗ desks/${folder}\n  ${r.errors.join("\n  ")}`);
+    continue;
+  }
+  const d = r.desk, dir = path.join(DESKS, folder);
+  const order = (f) => (f.rel === "desk.json" ? 0 : f.rel === "preview.png" ? 1 : 2);
+  const pkg = zip([...r.files].sort((a, b) => order(a) - order(b)).map((f) => ({ rel: f.rel, data: fs.readFileSync(path.join(dir, f.rel)) })));
+  const pkgName = `${d.id}-${d.version}.fwdesk`;
+  fs.writeFileSync(path.join(OUT, "packages", pkgName), pkg);
+  fs.mkdirSync(path.join(OUT, "assets", "desks", d.id), { recursive: true });
+  fs.copyFileSync(path.join(dir, "preview.png"), path.join(OUT, "assets", "desks", d.id, "preview.png"));
+  desks.push({
+    id: d.id,
+    name: d.name,
+    description: d.description ?? "",
+    author: d.author ?? "",
+    version: d.version,
+    preview: `assets/desks/${d.id}/preview.png`,
+    package: `packages/${pkgName}`,
+    sha256: sha256(pkg),
+    bytes: pkg.length,
+    widgets: r.widgetIds,
+    // each widget's name as the desk has it, for the website (a built-in one isn't in this market)
+    names: Object.fromEntries(r.widgetIds.map((id) => [id, (d.widgets.find((w) => w.widget === id) || {}).name || id])),
+    theme: d.theme?.id ?? null,
+    wallpaper: !!d.wallpaper?.file,
+    credit: d.wallpaper?.credit ?? null,
+    source: d.wallpaper?.source ?? null,
+    screen: { width: d.screen.pixelWidth || null, height: d.screen.pixelHeight || null, scale: d.screen.scale || 1 },
+    updated: git("log", "-1", "--format=%cI", "--", `desks/${folder}`) || new Date().toISOString(),
+  });
+  console.log(`✓ desk ${d.id} ${d.version}  ${(pkg.length / 1024).toFixed(1)} KB`);
+}
+
 if (failed) {
-  console.error(`\n${failed} widget(s), plugin(s) or theme(s) failed the check; nothing was published.`);
+  console.error(`\n${failed} widget(s), plugin(s), theme(s) or desk(s) failed the check; nothing was published.`);
   process.exit(1);
 }
 
-const index = { format: 1, name: "FullWidget 組件市場", updated: new Date().toISOString(), widgets, plugins, themes };
+const index = { format: 1, name: "FullWidget 市場", updated: new Date().toISOString(), widgets, plugins, themes, desks };
 fs.writeFileSync(path.join(OUT, "index.json"), JSON.stringify(index, null, 1));
 // the website itself
 fs.cpSync(path.join(ROOT, "site"), OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, ".nojekyll"), "");
-console.log(`\n${widgets.length} widget(s), ${plugins.length} plugin(s), ${themes.length} theme(s) → _site/`);
+console.log(`\n${widgets.length} widget(s), ${plugins.length} plugin(s), ${themes.length} theme(s), ${desks.length} desk(s) → _site/`);

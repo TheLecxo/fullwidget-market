@@ -288,6 +288,140 @@ export function themeFolders() {
   return fs.existsSync(THEMES) ? fs.readdirSync(THEMES, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name).sort() : [];
 }
 
+// ── desks (FullWidget 2.0): desks/<id>/ with desk.json, preview.png and maybe its wallpaper ──
+
+export const DESKS = path.join(ROOT, "desks");
+/** A desk on the market, its wallpaper included. */
+export const DESK_LIMITS = { bytes: 20 * 1024 * 1024, widgets: 100 };
+const DESK_FILE = /^(desk\.json|preview\.png|wallpaper\.(jpg|jpeg|png|webp))$/i;
+const LINK = /^https?:\/\/\S+$/i;
+/**
+ * The built-in widgets' settings that are someone's own, for when FullWidget's source isn't at
+ * hand (the check reads them from its widgets/ folder when it is, with --fullwidget).
+ */
+const BUILTIN_PRIVATE = {
+  "fullwidget.weather": ["city"], "fullwidget.forecast": ["city"], "fullwidget.airquality": ["city"], "fullwidget.sunmoon": ["city"],
+  "fullwidget.countdown": ["title", "date"], "fullwidget.rss": ["url"], "fullwidget.network": ["target"],
+  "fullwidget.infocard": ["template"], "fullwidget.photoframe": ["folder"],
+};
+
+/** FullWidget's built-in widgets (id → widget.json) from its source folder, or null without one. */
+export function builtinWidgets(fullwidget) {
+  const dir = fullwidget && path.join(fullwidget, "widgets");
+  if (!dir || !fs.existsSync(dir)) return null;
+  const all = new Map();
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, e.name, "widget.json");
+    if (!e.isDirectory() || !fs.existsSync(file)) continue;
+    try { const m = parseJsonc(fs.readFileSync(file, "utf8")); all.set(m.id, m); } catch { /* not ours to judge */ }
+  }
+  return all;
+}
+
+/** Settings that are someone's own: "private" in widget.json, and any folder or file. */
+const isPrivate = (s) => s && (s.private === true || s.type === "folder" || s.type === "file");
+
+/**
+ * Reviews one desk folder: { id, desk, files, errors, warnings }, like checkWidget.
+ * A desk on the market uses only built-in widgets and the market's own, carries no widget or
+ * theme of its own, holds no value of a setting that is someone's own, and has a wallpaper only
+ * with where it comes from and a say-so that it may be shared.
+ */
+export function checkDesk(folder, { published, fullwidget } = {}) {
+  const dir = path.join(DESKS, folder);
+  const errors = [], warnings = [];
+  const r = { folder, id: folder, desk: null, files: [], errors, warnings };
+  const file = path.join(dir, "desk.json");
+  if (!fs.existsSync(file)) { errors.push("沒有 desk.json / desk.json is missing"); return r; }
+  let d;
+  try { d = parseJsonc(fs.readFileSync(file, "utf8")); }
+  catch (e) { errors.push(`desk.json 格式有誤 / is not valid JSON: ${e.message}`); return r; }
+  r.desk = d;
+
+  if (typeof d.id !== "string" || !ID.test(d.id)) errors.push(`id「${d.id}」不合規則：小寫英文、數字和 . _ -，2–64 個字元 / bad id`);
+  else {
+    if (d.id !== folder) errors.push(`資料夾名稱要和 id 一樣：desks/${d.id}/ / the folder must be named after the id`);
+    for (const prefix of ["fullwidget.", "deskwidgets.", "user.", "my."])
+      if (d.id.startsWith(prefix)) errors.push(`${prefix} 開頭的 id 不能用，請改成「你的 GitHub 帳號.方案名」 / ids starting with ${prefix} are reserved`);
+    if (!d.id.includes(".")) errors.push("id 要寫成「你的 GitHub 帳號.方案名」，例如 octocat.study / the id must look like <github-name>.<desk>");
+  }
+  if (typeof d.version !== "string" || !VERSION.test(d.version)) errors.push(`version「${d.version}」要像 1.0.0 / version must look like 1.0.0`);
+  if (d.format != null && d.format !== 1) errors.push(`format ${d.format}：這個市場只收 format 1 / only format 1`);
+  if (!pick(d.name)) errors.push("缺少 name / name is missing");
+  if (!pick(d.description)) warnings.push("沒有 description / no description");
+  if (!d.author) warnings.push("沒有 author / no author");
+  if (!d.screen || !(d.screen.width > 0) || !(d.screen.height > 0)) errors.push("缺少 screen（做方案的螢幕）/ screen is missing");
+
+  // its widgets: built in, or from this market; no setting that is someone's own
+  const builtins = builtinWidgets(fullwidget);
+  if (!builtins) warnings.push("沒有 FullWidget 的原始碼（--fullwidget），內建組件只按已知的個人設定檢查 / without FullWidget's source, built-in widgets are checked against a known list");
+  const market = new Map(widgetFolders().map((f) => { try { return parseJsonc(fs.readFileSync(path.join(WIDGETS, f, "widget.json"), "utf8")); } catch { return null; } })
+    .filter(Boolean).map((m) => [m.id, m]));
+  const widgets = Array.isArray(d.widgets) ? d.widgets : [];
+  if (!widgets.length) errors.push("widgets 是空的 / no widgets");
+  if (widgets.length > DESK_LIMITS.widgets) errors.push(`組件太多（${widgets.length} 個，最多 ${DESK_LIMITS.widgets}）/ too many widgets`);
+  r.widgetIds = [...new Set(widgets.map((w) => w && w.widget).filter(Boolean))];
+  for (const [i, w] of widgets.entries()) {
+    const at = `widgets[${i}]${w && w.widget ? `（${w.widget}）` : ""}`;
+    if (!w || typeof w.widget !== "string" || !ID.test(w.widget)) { errors.push(`${at}：沒有合規則的 widget id / no valid widget id`); continue; }
+    let spec = null;
+    if (w.from === "file") { errors.push(`${at}：上市場的方案不能附帶組件，組件要先投稿到 widgets/ / a desk on the market can't carry widgets`); continue; }
+    if (w.widget.startsWith("fullwidget.")) {
+      if (w.from && w.from !== "builtin") errors.push(`${at}：from 要是 builtin / from must be builtin`);
+      if (builtins && !builtins.has(w.widget)) errors.push(`${at}：FullWidget 沒有這個內建組件 / no such built-in widget`);
+      spec = builtins ? builtins.get(w.widget) : null;
+    } else {
+      if (w.from !== "market") errors.push(`${at}：from 要是 market / from must be market`);
+      if (!market.has(w.widget)) errors.push(`${at}：市場裏沒有這個組件，要先投稿到 widgets/ / not in this market`);
+      spec = market.get(w.widget) || null;
+    }
+    for (const key of Object.keys(w.settings && typeof w.settings === "object" ? w.settings : {})) {
+      const s = spec && Array.isArray(spec.settings) ? spec.settings.find((x) => x && x.key === key) : null;
+      const own = spec ? isPrivate(s) : (BUILTIN_PRIVATE[w.widget] || []).includes(key);
+      if (own) errors.push(`${at}：設定「${key}」是個人的（例如城市、網址），上市場的方案不能帶它的值 / "${key}" is someone's own and can't be in a desk on the market`);
+      else if (spec && !s) warnings.push(`${at}：組件沒有「${key}」這個設定，會被略過 / the widget has no setting "${key}"`);
+    }
+    if (typeof w.css === "string" && /(url\(\s*['"]?\s*(?:[a-z][a-z0-9+.-]*:|\/\/)(?!data:)|@import)/i.test(uncomment(w.css).replace(/url\(\s*(["'])data:[\s\S]*?\1\s*\)/gi, "url()").replace(/url\(\s*data:[^)]*\)/gi, "url()")))
+      errors.push(`${at}：css 不能連到外面的網址 / css can't reach outside addresses`);
+    if (w.theme != null && !BUILTIN_THEMES.includes(w.theme) && !themeFolders().includes(w.theme))
+      errors.push(`${at}：主題「${w.theme}」要是內建的或市場上的 / its theme must be built in or on the market`);
+  }
+  const theme = d.theme && d.theme.id;
+  if (theme && !BUILTIN_THEMES.includes(theme) && !themeFolders().includes(theme))
+    errors.push(`主題「${theme}」要是內建的或市場上的；自己的主題先投稿到 themes/ / the theme must be built in or on the market`);
+
+  // its files: its picture, maybe its wallpaper, nothing else
+  if (!fs.existsSync(dir)) return r;
+  const files = r.files = listFiles(dir);
+  const total = files.reduce((s, f) => s + (f.bytes || 0), 0);
+  for (const f of files) {
+    if (f.link) errors.push(`${f.rel}：不能用捷徑或符號連結 / links are not allowed`);
+    else if (!DESK_FILE.test(f.rel)) errors.push(`${f.rel}：方案的資料夾只放 desk.json、preview.png 和桌布 / a desk folder holds desk.json, preview.png and its wallpaper only`);
+  }
+  if (total > DESK_LIMITS.bytes) errors.push(`太大（${(total / 1048576).toFixed(1)} MB，連桌布最多 20 MB）/ too large`);
+  if (!files.some((f) => f.rel === "preview.png")) errors.push("沒有 preview.png：用 FullWidget 匯出的檔案裏就有 / preview.png is missing");
+  const pictures = files.filter((f) => /^wallpaper\./i.test(f.rel));
+  const w = d.wallpaper;
+  if (pictures.length > 1) errors.push("只能有一張桌布 / one wallpaper only");
+  if (pictures.length && (!w || w.file !== pictures[0].rel)) errors.push(`desk.json 的 wallpaper.file 要寫 ${pictures[0].rel} / wallpaper.file must name it`);
+  if (w && w.file && !pictures.some((f) => f.rel === w.file)) errors.push(`找不到桌布 ${w.file} / wallpaper ${w.file} not found`);
+  if (w && w.file) {
+    if (w.shared !== true) errors.push("附上桌布要聲明有權分享（wallpaper.shared: true）/ a wallpaper needs the say-so that it may be shared");
+    if (!LINK.test(w.source || "")) errors.push("桌布要寫來源網址（wallpaper.source）/ the wallpaper needs its source");
+    if (!pick(w.credit)) errors.push("桌布要寫作者或授權（wallpaper.credit）/ the wallpaper needs its author or licence");
+    else warnings.push(`⚠ 桌布：${w.credit}，${w.source}，請看授權是否允許分享 / check the wallpaper's licence`);
+  } else if (w && w.source && !LINK.test(w.source)) errors.push("wallpaper.source 要是網址 / wallpaper.source must be a web address");
+
+  if (published && d.version && published !== d.version && compareVersions(d.version, published) <= 0)
+    errors.push(`版本要比市場上的 ${published} 新 / the version must be higher than ${published}`);
+  if (published && published === d.version) r.unchangedVersion = true;
+  return r;
+}
+
+export function deskFolders() {
+  return fs.existsSync(DESKS) ? fs.readdirSync(DESKS, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name).sort() : [];
+}
+
 export function pluginFolders() {
   return fs.existsSync(PLUGINS) ? fs.readdirSync(PLUGINS, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".")).map((e) => e.name).sort() : [];
 }

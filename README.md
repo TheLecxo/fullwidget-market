@@ -1,6 +1,6 @@
-# FullWidget 組件市場
+# FullWidget 市場
 
-給 FullWidget（Windows 桌面小組件）的組件，由大家投稿。
+給 FullWidget（Windows 桌面小組件）的組件、桌面方案和主題，由大家投稿；還有 FullWidget 自己的官方插件。FullWidget 1.x 叫它「組件市場」。
 
 **逛市場：** <https://hmgvibe.github.io/fullwidget-market/>
 
@@ -8,7 +8,7 @@
 
 ## 安裝組件
 
-- **在 FullWidget 裏：** 控制中心 →「添加組件」→「線上」，按「安裝」。安裝前會列出組件要用的權限，你同意了才會裝上。之後有新版本，同一個地方會出現「更新」。
+- **在 FullWidget 裏：** 控制中心 →「FullWidget 市場」（1.x 是「添加組件」→「線上」），按「安裝」。安裝前會列出組件要用的權限，你同意了才會裝上。之後有新版本，同一個地方會出現「更新」。
 - **在網站上：** 打開組件，按「下載 .fwz」，雙擊下載的檔案，或把它拖到控制中心。
 
 需要 FullWidget 1.1.0 以上。
@@ -40,11 +40,11 @@ FullWidget 讀的組件清單，網址是 `https://hmgvibe.github.io/fullwidget-
 
 ## English
 
-Widgets for FullWidget (desktop widgets for Windows), made by everyone.
+Widgets, desks and themes for FullWidget (desktop widgets for Windows), made by everyone, and FullWidget's own official plugins. FullWidget 1.x calls it the widget market.
 
 **Browse:** <https://hmgvibe.github.io/fullwidget-market/>
 
-**Installing:** in FullWidget, Control Center → Add widgets → Online, then Install. You see what the widget may do before anything is installed, and updates show up in the same place. Or download the `.fwz` file from the website and double-click it. Needs FullWidget 1.1.0 or later.
+**Installing:** in FullWidget, Control Center → FullWidget Market (in 1.x: Add widgets → Online), then Install. You see what the widget may do before anything is installed, and updates show up in the same place. Or download the `.fwz` file from the website and double-click it. Needs FullWidget 1.1.0 or later.
 
 **Submitting:** see [CONTRIBUTING.md](CONTRIBUTING.md). Fork, put your widget in `widgets/<your-github-name>.<widget>/`, and open a pull request. Once the automatic check passes and a maintainer has looked at it, it's merged and appears in the market within minutes.
 

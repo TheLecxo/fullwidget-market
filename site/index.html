@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FullWidget 組件市場</title>
-  <meta name="description" content="FullWidget 的桌面組件，由大家投稿。在控制中心一鍵安裝，或下載 .fwz 檔案。">
+  <title>FullWidget 市場</title>
+  <meta name="description" content="FullWidget 的組件、插件、桌面方案和主題。在控制中心一鍵安裝，或下載檔案雙擊打開。">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -12,10 +12,10 @@
   <header class="top">
     <a class="brand" href="./">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="4" width="18" height="56" rx="7" fill="#4cc9f0"/><rect x="26" y="4" width="34" height="18" rx="7" fill="#9b5de5"/><rect x="26" y="26" width="20" height="16" rx="7" fill="#ffd166"/><circle cx="51.5" cy="51.5" r="8.5" fill="#06d6a0"/></svg>
-      <span><b>FullWidget</b> <span id="t-market">組件市場</span></span>
+      <span><b>FullWidget</b> <span id="t-market">市場</span></span>
     </a>
     <nav class="links">
-      <a id="l-submit" href="#">投稿組件</a>
+      <a id="l-submit" href="#">投稿</a>
       <a id="l-repo" href="#">GitHub</a>
       <div class="langs" role="group" aria-label="Language">
         <button data-lang="zh-TW">繁</button><button data-lang="zh-CN">简</button><button data-lang="en">EN</button>
@@ -25,9 +25,11 @@
 
   <main>
     <section class="hero">
-      <h1 id="t-title">組件市場</h1>
-      <p id="t-sub">在 FullWidget 控制中心的「添加組件 → 線上」一鍵安裝；也可以下載 .fwz 檔案，雙擊安裝。</p>
+      <h1 id="t-title">FullWidget 市場</h1>
+      <p id="t-sub"></p>
     </section>
+
+    <nav class="tabs" id="tabs" role="tablist"></nav>
 
     <section class="bar">
       <label class="search">
@@ -38,12 +40,17 @@
     </section>
     <div class="chips" id="chips"></div>
 
-    <section class="official" id="official" hidden>
+    <section class="official" id="official" data-tab="plugins" hidden>
       <div class="official-head"><h2 id="t-official">官方插件</h2><p id="t-official-sub"></p></div>
       <div class="plugins" id="plugins"></div>
     </section>
 
-    <section class="official looks-sec" id="looks-sec" hidden>
+    <section class="official desks-sec" id="desks-sec" data-tab="desks" hidden>
+      <div class="official-head"><h2 id="t-desks">桌面方案</h2><p id="t-desks-sub"></p></div>
+      <div class="plugins looks" id="desks"></div>
+    </section>
+
+    <section class="official looks-sec" id="looks-sec" data-tab="themes" hidden>
       <div class="official-head"><h2 id="t-looks">主題</h2><p id="t-looks-sub"></p></div>
       <div class="plugins looks" id="looks"></div>
     </section>
@@ -53,7 +60,7 @@
   </main>
 
   <footer class="foot">
-    <p id="t-foot">組件由投稿者提供，經過自動檢查和維護者審核。安裝前請看清楚它要的權限。</p>
+    <p id="t-foot"></p>
     <p class="foot-links"><a id="f-guide" href="#">如何投稿</a> · <a id="f-issues" href="#">回報問題</a> · <a id="f-index" href="index.json">index.json</a></p>
   </footer>
 

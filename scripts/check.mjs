@@ -1,22 +1,30 @@
 // Reviews widgets before they go into the market.
 //   node scripts/check.mjs                      every widget
 //   node scripts/check.mjs --against origin/main  only what a pull request changes, compared with the market
+//   --fullwidget <folder>   FullWidget's source (or FULLWIDGET_SRC, or .fullwidget/): desks are
+//                           checked against its built-in widgets
 // Writes a report (Markdown) to the console, and to $GITHUB_STEP_SUMMARY on GitHub. Exits 1 on errors.
 import fs from "node:fs";
-import { checkWidget, widgetFolders, checkPlugin, pluginFolders, checkTheme, themeFolders, git, parseJsonc } from "./lib.mjs";
+import path from "node:path";
+import { ROOT, checkWidget, widgetFolders, checkPlugin, pluginFolders, checkTheme, themeFolders, checkDesk, deskFolders, git, parseJsonc } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const against = args.includes("--against") ? args[args.indexOf("--against") + 1] : null;
+const fullwidget = args.includes("--fullwidget") ? path.resolve(args[args.indexOf("--fullwidget") + 1])
+  : process.env.FULLWIDGET_SRC ? path.resolve(process.env.FULLWIDGET_SRC)
+  : fs.existsSync(path.join(ROOT, ".fullwidget", "widgets")) ? path.join(ROOT, ".fullwidget") : null;
 
 let folders = widgetFolders();
 let pluginDirs = pluginFolders();
 let themeDirs = themeFolders();
+let deskDirs = deskFolders();
 const notes = [], blockers = [];
 if (against) {
   const changed = git("diff", "--name-only", `${against}...HEAD`).split("\n").filter(Boolean);
   const touched = new Set(changed.filter((f) => f.startsWith("widgets/")).map((f) => f.split("/")[1]));
   const touchedPlugins = new Set(changed.filter((f) => f.startsWith("plugins/")).map((f) => f.split("/")[1]));
   const touchedThemes = new Set(changed.filter((f) => f.startsWith("themes/")).map((f) => f.split("/")[1]));
+  const touchedDesks = new Set(changed.filter((f) => f.startsWith("desks/")).map((f) => f.split("/")[1]));
   // plugins run as the user with no limits: only FullWidget's own, never a submission
   const author = process.env.PR_AUTHOR, owner = process.env.REPO_OWNER;
   if (touchedPlugins.size && author && owner && author.toLowerCase() !== owner.toLowerCase())
@@ -24,7 +32,9 @@ if (against) {
   pluginDirs = pluginDirs.filter((f) => touchedPlugins.has(f));
   for (const f of touchedThemes) if (!themeDirs.includes(f)) notes.push(`移除了主題 \`${f}\` / removes the theme \`${f}\``);
   themeDirs = themeDirs.filter((f) => touchedThemes.has(f));
-  const outside = changed.filter((f) => !f.startsWith("widgets/") && !f.startsWith("plugins/") && !f.startsWith("themes/"));
+  for (const f of touchedDesks) if (!deskDirs.includes(f)) notes.push(`移除了桌面方案 \`${f}\` / removes the desk \`${f}\``);
+  deskDirs = deskDirs.filter((f) => touchedDesks.has(f));
+  const outside = changed.filter((f) => !f.startsWith("widgets/") && !f.startsWith("plugins/") && !f.startsWith("themes/") && !f.startsWith("desks/"));
   if (outside.length) notes.push(`改了 widgets/ 以外的檔案，需要維護者看過 / changes outside widgets/: ${outside.map((f) => `\`${f}\``).join(", ")}`);
   for (const f of touched) if (!folders.includes(f)) notes.push(`移除了組件 \`${f}\` / removes \`${f}\``);
   folders = folders.filter((f) => touched.has(f));
@@ -48,10 +58,15 @@ const themeResults = themeDirs.map((f) => {
   if (against) { const text = git("show", `${against}:themes/${f}/theme.json`); try { before = text ? parseJsonc(text).version : null; } catch { } }
   return { ...checkTheme(f, { published: before }), before };
 });
-const errors = blockers.length + [...results, ...pluginResults, ...themeResults].reduce((n, r) => n + r.errors.length, 0);
+const deskResults = deskDirs.map((f) => {
+  let before = null;
+  if (against) { const text = git("show", `${against}:desks/${f}/desk.json`); try { before = text ? parseJsonc(text).version : null; } catch { } }
+  return { ...checkDesk(f, { published: before, fullwidget }), before };
+});
+const errors = blockers.length + [...results, ...pluginResults, ...themeResults, ...deskResults].reduce((n, r) => n + r.errors.length, 0);
 
 const lines = [`## 組件檢查 / Widget check`, ""];
-if (!results.length && !pluginResults.length && !themeResults.length && !notes.length && !blockers.length) lines.push("沒有組件改動。/ No widget changes.");
+if (!results.length && !pluginResults.length && !themeResults.length && !deskResults.length && !notes.length && !blockers.length) lines.push("沒有組件改動。/ No widget changes.");
 for (const b of blockers) lines.push(`- ❌ ${b}`);
 for (const n of notes) lines.push(`- ${n}`);
 for (const r of pluginResults) {
@@ -80,6 +95,17 @@ for (const r of themeResults) {
   const kind = m.base ? `基於內建主題 \`${m.base}\`` : "獨立主題";
   lines.push("", `### ${r.errors.length ? "❌" : "✅"} 主題 \`${r.folder}\` ${name ? `— ${name}` : ""}`, "", `${what}；${kind}；作者 ${m.author || "?"}；${r.files.length} 個檔案`);
   if (r.unchangedVersion) r.warnings.push("改了檔案卻沒有提高 version，已安裝的人不會收到更新 / files changed but the version didn't");
+  for (const e of r.errors) lines.push(`- ❌ ${e}`);
+  for (const w of r.warnings) lines.push(`- ${w.startsWith("⚠") ? "" : "ℹ️ "}${w}`);
+}
+for (const r of deskResults) {
+  const d = r.desk || {};
+  const name = d.name && typeof d.name === "object" ? d.name["zh-TW"] || d.name.en || Object.values(d.name)[0] : d.name;
+  const what = r.before ? (r.unchangedVersion ? `改了檔案但版本仍是 ${r.before}` : `更新 ${r.before} → ${d.version}`) : `新桌面方案 v${d.version ?? "?"}`;
+  const ws = (r.widgetIds || []).map((w) => `\`${w}\``).join(" ");
+  lines.push("", `### ${r.errors.length ? "❌" : "✅"} 桌面方案 \`${r.folder}\` ${name ? `— ${name}` : ""}`, "",
+    `${what}；作者 ${d.author || "?"}；主題 \`${(d.theme && d.theme.id) || "（沒有）"}\`；${d.wallpaper && d.wallpaper.file ? "附桌布" : "沒有附桌布"}`, "", `組件 / widgets: ${ws || "（沒有）"}`);
+  if (r.unchangedVersion) r.warnings.push("改了檔案卻沒有提高 version / files changed but the version didn't");
   for (const e of r.errors) lines.push(`- ❌ ${e}`);
   for (const w of r.warnings) lines.push(`- ${w.startsWith("⚠") ? "" : "ℹ️ "}${w}`);
 }

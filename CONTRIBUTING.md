@@ -33,7 +33,7 @@
 - 更新別人的組件之前，先在 issue 裏和作者商量。
 - 你要有權發佈組件裏的所有內容（程式碼、圖片、字體、聲音）。可以在組件資料夾放一個 `LICENSE` 檔案說明授權。
 
-- `plugins/` 只放 FullWidget 官方插件，不接受投稿。你的組件可以用它們：在 `permissions` 聲明 `plugin:fullwidget.<名稱>`（例如 `plugin:fullwidget.perf`），並在組件裏告訴沒裝插件的人去「添加組件 → 線上 → 官方插件」安裝。`shell.run` 和其他 `plugin:` 權限只給用戶自己寫的組件，市場不收。
+- `plugins/` 只放 FullWidget 官方插件，不接受投稿。你的組件可以用它們：在 `permissions` 聲明 `plugin:fullwidget.<名稱>`（例如 `plugin:fullwidget.perf`），並在組件裏告訴沒裝插件的人去「FullWidget 市場 → 插件」（1.x 是「添加組件 → 線上 → 官方插件」）安裝。`shell.run` 和其他 `plugin:` 權限只給用戶自己寫的組件，市場不收。
 
 在自己電腦上先檢查：`node scripts/check.mjs`（需要 Node.js 20 以上）。
 
@@ -53,6 +53,23 @@
 - 帶了字體，就要附上字體的授權檔（例如 `fonts/OFL.txt`），而且授權要允許你再發佈。
 - 用 `content:` 放文字（例如把組件的字換掉）會標出來給審核的人看。
 - 預覽圖不用自己做：市場建置時會用真的時鐘和倒數日在這個主題下畫一張。
+
+## 投稿桌面方案（FullWidget 2.0 起）
+
+桌面方案是一整套桌面：哪些組件、放在哪裏、怎麼設定、用哪套主題，還可以附桌布。別人在控制中心按「看看」，先看到放在自己螢幕上的樣子，再一鍵套用。
+
+1. 在 FullWidget 裏排好桌面，控制中心「我的組件 → 桌面方案… → 匯出這個桌面」，存成 .fwdesk。匯出時列出的設定，標了「個人」的（城市、RSS 網址、倒數日的名稱……）不要勾。
+2. 把 .fwdesk 解壓（它是 zip），放到 `desks/你的GitHub帳號.方案名/`（資料夾名稱要和 id 一樣）：`desk.json`、`preview.png`，有桌布的話還有 `wallpaper.jpg` 之類。`themes/`、`widgets/` 這些子資料夾不要放進來。
+3. 在 `desk.json` 最前面加上 `"id": "你的GitHub帳號.方案名"` 和 `"version": "1.0.0"`，以後每次更新提高版本。
+
+桌面方案的規則：
+
+- 只用內建組件和這個市場裏的組件（`"from": "builtin"` 或 `"market"`）。自己寫的組件要先投稿到 `widgets/`；方案不能附帶組件。
+- 主題要是內建的或這個市場裏的。自己的主題先投稿到 `themes/`。
+- 不能帶個人設定的值：組件的 `widget.json` 裏標了 `"private": true` 的設定（和資料夾類的設定），在方案裏一律不能有。
+- 附桌布要有權分享：`wallpaper.shared` 是 `true`，`wallpaper.source` 寫來源網址，`wallpaper.credit` 寫作者或授權（例如 CC BY 4.0、自己拍的）。沒有權分享的圖，刪掉圖片檔和 `wallpaper.file`，只留 `source` 讓別人自己去下載。
+- 連桌布最多 20 MB；`preview.png` 一定要有（匯出時 FullWidget 就畫好了，畫的是組件在桌布上，不是截螢幕）。
+- 組件的自訂 CSS 一樣不能連到外面的網址。
 
 ---
 
@@ -76,7 +93,7 @@ The automatic check lists its findings on the pull request: fix every ❌; ⚠ n
 - Talk to the author in an issue before changing someone else's widget.
 - You must have the right to publish everything in it; add a `LICENSE` file if you like.
 
-- `plugins/` holds FullWidget's official plugins only and takes no submissions. Your widget may use them: declare `plugin:fullwidget.<name>` (e.g. `plugin:fullwidget.perf`) and tell people without the plugin to get it under Add widgets → Online → Official plugins. `shell.run` and other `plugin:` permissions are for people's own widgets and aren't accepted.
+- `plugins/` holds FullWidget's official plugins only and takes no submissions. Your widget may use them: declare `plugin:fullwidget.<name>` (e.g. `plugin:fullwidget.perf`) and tell people without the plugin to get it under FullWidget Market → Plugins (in 1.x: Add widgets → Online → Official plugins). `shell.run` and other `plugin:` permissions are for people's own widgets and aren't accepted.
 
 Check locally with `node scripts/check.mjs` (Node.js 20+).
 
@@ -87,3 +104,10 @@ Check locally with `node scripts/check.mjs` (Node.js 20+).
 - Fonts and pictures go in the theme's folder, with relative paths: `url(fonts/x.woff2)`.
 
 Theme rules: at most 10 MB and 200 files, CSS, fonts, pictures and text only; nothing from outside addresses (`https://…`, `//…`, an outside `@import`), as a theme's CSS is in every widget page; fonts come with their licence file (e.g. `fonts/OFL.txt`), which must let you share them; text put in with `content:` is pointed out to the reviewer. You don't make the preview picture: the market's build draws the real clock and countdown in your theme.
+
+**Desks (FullWidget 2.0 and later)** are whole desktops: which widgets, where, set up how, with which theme, maybe a wallpaper. People press Look in the Control Center, see it on their own screen, then apply it in one go.
+1. Arrange your desktop in FullWidget, then My widgets → Desks… → Export this desktop, and save a .fwdesk. Leave the settings marked Personal (a city, a feed's address, a countdown's name…) unticked.
+2. Unzip the .fwdesk (it's a zip) into `desks/<your-github-name>.<desk>/` (the folder named after the id): `desk.json`, `preview.png`, and the wallpaper if there is one. Leave out any `themes/` or `widgets/` folder.
+3. Add `"id": "<your-github-name>.<desk>"` and `"version": "1.0.0"` at the top of `desk.json`, and raise the version with every update.
+
+Desk rules: built-in widgets and this market's only (`"from": "builtin"` or `"market"`), so submit a widget of your own to `widgets/` first, and a desk carries none; the theme is built in or on this market; no values of settings that are someone's own (`"private": true` in the widget's `widget.json`, and folder settings); a wallpaper you may share, with `wallpaper.shared: true`, its source in `wallpaper.source` and its author or licence in `wallpaper.credit` (a picture you may not share: drop the file and `wallpaper.file`, keep the `source`); 20 MB at most with the wallpaper; `preview.png` is required (FullWidget draws it when exporting: the widgets on the wallpaper, never a screenshot); a widget's own CSS can't reach outside addresses either.
