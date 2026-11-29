@@ -100,7 +100,7 @@ public static class FwFiles
             case "copyPath": Ui.Invoke(delegate { Clipboard.SetText(string.Join("\r\n", Items(p, widget, "paths").ToArray())); return null; }); return null;
             case "watch": { string r = Root(p, widget); Watch.Start(r); return null; }
             case "unwatch": Watch.Stop(Str(p, "root")); return null;
-            case "info": return new Dictionary<string, object> { { "version", "1.0.0" } };
+            case "info": return new Dictionary<string, object> { { "version", "1.0.1" } };
         }
         throw new Problem("沒有方法 " + method, "没有方法 " + method, "no method " + method);
     }
@@ -366,13 +366,7 @@ public static class FwFiles
     /// Called while the mouse button is still down on the widget.
     static object Drag(List<string> files)
     {
-        return Ui.Invoke(delegate
-        {
-            if (Control.MouseButtons == MouseButtons.None) return "none";
-            var data = new DataObject(DataFormats.FileDrop, files.ToArray());
-            var effect = Ui.Host.DoDragDrop(data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
-            return effect == DragDropEffects.None ? "none" : effect.ToString().ToLowerInvariant();
-        });
+        return Ui.Invoke(delegate { return Ui.DragOut(files); });
     }
 
     // ───────────────────────── changing files ─────────────────────────
@@ -584,6 +578,50 @@ public static class FwFiles
             }
         }
 
+        /// The drag itself. The button was pressed in FullWidget's window, so this background
+        /// program's thread never hears about the mouse: Windows' drag would start, never see the
+        /// button come up, and hold this thread (and so every later delete, copy or rename) for
+        /// good. So, for the drag, this thread shares the input of the window in front (the widget),
+        /// and the drag ends by the button's real state, whatever the messages say.
+        public static string DragOut(List<string> files)
+        {
+            if (!LeftButtonDown()) return "none"; // let go already
+            IntPtr fg = GetForegroundWindow();
+            uint fgThread = GetWindowThreadProcessId(fg, IntPtr.Zero), me = GetCurrentThreadId();
+            bool attached = fgThread != 0 && fgThread != me && AttachThreadInput(me, fgThread, true);
+            QueryContinueDragEventHandler check = delegate (object s, QueryContinueDragEventArgs e)
+            {
+                if (e.EscapePressed) e.Action = DragAction.Cancel;
+                else if (!LeftButtonDown()) e.Action = DragAction.Drop;
+            };
+            // a tick now and then, so the drag looks at the button even when no message comes
+            var tick = new System.Windows.Forms.Timer { Interval = 50 };
+            tick.Tick += delegate { };
+            Host.QueryContinueDrag += check;
+            tick.Start();
+            try
+            {
+                var data = new DataObject(DataFormats.FileDrop, files.ToArray());
+                var effect = Host.DoDragDrop(data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
+                return effect == DragDropEffects.None ? "none" : effect.ToString().ToLowerInvariant();
+            }
+            finally
+            {
+                tick.Dispose();
+                Host.QueryContinueDrag -= check;
+                if (attached) AttachThreadInput(me, fgThread, false);
+            }
+        }
+
+        /// The primary button, as the hand holds it (GetAsyncKeyState reads the physical buttons).
+        static bool LeftButtonDown()
+        {
+            int vk = GetSystemMetrics(23 /* SM_SWAPBUTTON */) != 0 ? 0x02 /* VK_RBUTTON */ : 0x01 /* VK_LBUTTON */;
+            return (GetAsyncKeyState(vk) & 0x8000) != 0;
+        }
+
+        [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
+        [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, IntPtr pid);
