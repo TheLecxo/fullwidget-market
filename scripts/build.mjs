@@ -57,6 +57,10 @@ for (const folder of widgetFolders()) {
     category: m.category ?? "other",
     permissions: (m.permissions ?? []).filter((p) => typeof p === "string"),
     size: { width: m.size?.width ?? 240, height: m.size?.height ?? 120 },
+    // its settings' kinds and choices, for the AI that lays out a whole desk (FullWidget 2.0);
+    // files and folders are someone's own, so they aren't listed
+    settings: (Array.isArray(m.settings) ? m.settings : []).filter((s) => s && typeof s.key === "string" && !["file", "folder"].includes(s.type))
+      .map(({ key, type, label, options, min, max, step, default: d }) => ({ key, type, label, options, min, max, step, default: d })),
     icon: m.icon ? `assets/${m.id}/${m.icon}` : null,
     preview: m.preview ? `assets/${m.id}/${m.preview}` : null,
     previews: previews.map((p) => `assets/${m.id}/${p}`),
