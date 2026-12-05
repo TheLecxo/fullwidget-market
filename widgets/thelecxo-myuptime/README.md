@@ -1,14 +1,23 @@
-# thelecxo.myuptime
+# System Uptime
 
-This folder is a FullWidget widget.
+A simple, clean widget for FullWidget that displays how long your computer has been running without a restart.
 
-| File | What it's for |
-|---|---|
-| widget.json | Name, size, permissions and settings |
-| index.html, style.css, main.js | The widget itself, written like a web page |
-| icon.svg | Its icon in the gallery and menus |
-| widget.d.ts, jsconfig.json | Let VS Code and similar editors suggest `widget.` calls |
+## Features
+- Shows the exact system uptime (Hours : Minutes : Seconds).
+- Re-syncs with the Windows system clock every minute to prevent drift.
+- Matches the FullWidget theme (colors and fonts adjust automatically).
+- Resizes beautifully with the `"grow": 1` setting enabled.
 
-In developer mode, save a file and the widget on the desktop reloads; press F12 for the developer tools.
+## How it works
+The widget uses the `system` permission to read the `uptime` property from `widget.system.info()`. It calculates the exact boot time and updates the display every second based on the actual system clock.
 
-Full guide: Control Center → Settings → Developer guide.
+## Installation
+You can install this widget directly from the FullWidget Control Center:
+1. Open FullWidget Control Center.
+2. Go to **Add widgets** → **Online**.
+3. Search for "System Uptime" and click **Install**.
+
+Alternatively, you can download the `.fwz` file and double-click it.
+
+## Author
+Made by [TheLecxo](https://github.com/TheLecxo).
