@@ -1,0 +1,21 @@
+body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+
+.w-label {
+  letter-spacing: 2px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  color: var(--w-fg-muted);
+}
+
+.uptime-value {
+  font-size: 1.8rem;
+  font-weight: bold;
+  color: var(--w-accent);
+  font-family: var(--w-font-num);
+}
