@@ -1,0 +1,32 @@
+{
+  "id": "thelecxo.myuptime",
+  "name": {
+    "en": "System Uptime",
+    "zh-TW": "系統運行時間",
+    "zh-CN": "系统运行时间"
+  },
+  "description": {
+    "en": "Displays how long your computer has been running",
+    "zh-TW": "顯示電腦已運行的時間",
+    "zh-CN": "显示电脑已运行的时间"
+  },
+  "version": "1.0.0",
+  "author": "TheLecxo",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "preview": "preview.png",
+  "category": "system",
+  "size": {
+    "width": 200,
+    "height": 100,
+    "minWidth": 150,
+    "minHeight": 80,
+    "resizable": true,
+    "grow": 1
+  },
+  "layer": "desktop",
+  "permissions": [
+    "system"
+  ],
+  "settings": []
+}
