@@ -11,10 +11,13 @@ body {
   font-size: 0.8rem;
   text-transform: uppercase;
   color: var(--w-fg-muted);
+  white-space: nowrap;
+  letter-spacing: 1px;
 }
 
 .uptime-value {
-  font-size: 1.8rem;
+  white-space: nowrap;
+  font-size: clamp(1.1rem, 10vw, 1.8rem);
   font-weight: bold;
   color: var(--w-accent);
   font-family: var(--w-font-num);
