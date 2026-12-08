@@ -30,6 +30,8 @@ jobs:
           repository: hmgvibe/FullWidget
           ref: ${{ vars.FULLWIDGET_REF || 'main' }}
           path: .fullwidget
+      # the runner has no Chinese fonts: without these, the themes' pictures show boxes for every character
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
       - run: node scripts/build.mjs --fullwidget .fullwidget
       - if: ${{ !github.event.repository.private }}
         uses: actions/configure-pages@v5
