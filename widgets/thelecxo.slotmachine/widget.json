@@ -10,7 +10,7 @@
     "zh-TW": "經典的三軸老虎機，試試你的手氣。",
     "zh-CN": "经典的三轴老虎机，试试你的手气。"
   },
-  "version": "1.1.0",
+  "version": "1.0",
   "author": "TheLecxo",
   "entry": "index.html",
   "icon": "icon.svg",
