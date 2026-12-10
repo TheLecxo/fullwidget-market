@@ -1,0 +1,58 @@
+{
+  "id": "thelecxo.slotmachine",
+  "name": {
+    "en": "Slot Machine",
+    "zh-TW": "老虎機",
+    "zh-CN": "老虎机"
+  },
+  "description": {
+    "en": "A classic 3-reel slot machine to test your luck.",
+    "zh-TW": "經典的三軸老虎機，試試你的手氣。",
+    "zh-CN": "经典的三轴老虎机，试试你的手气。"
+  },
+  "version": "1.1.0",
+  "author": "TheLecxo",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "category": "media",
+  "size": {
+    "width": 290,
+    "height": 220,
+    "minWidth": 250,
+    "minHeight": 195,
+    "maxWidth": 580,
+    "maxHeight": 440,
+    "resizable": true,
+    "grow": 1
+  },
+  "layer": "desktop",
+  "permissions": [],
+  "settings": [
+    {
+      "key": "startingCoins",
+      "type": "number",
+      "label": {
+        "en": "Starting & refill coins",
+        "zh-TW": "初始與補充金幣數",
+        "zh-CN": "初始与补充金币数"
+      },
+      "default": 100,
+      "min": 20,
+      "max": 10000,
+      "step": 10
+    },
+    {
+      "key": "spinCost",
+      "type": "number",
+      "label": {
+        "en": "Spin cost",
+        "zh-TW": "每次花費金幣",
+        "zh-CN": "每次花费金币"
+      },
+      "default": 10,
+      "min": 1,
+      "max": 500,
+      "step": 1
+    }
+  ]
+}

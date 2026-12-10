@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="header">
+    <span class="w-label">Balance</span>
+    <div class="header-right">
+      <button class="w-btn refill-btn" id="refill" hidden>Refill</button>
+      <span class="w-num" id="balance">100</span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="reels">
+      <div class="reel" id="reel1"><div class="strip"></div></div>
+      <div class="reel" id="reel2"><div class="strip"></div></div>
+      <div class="reel" id="reel3"><div class="strip"></div></div>
+    </div>
+
+    <div class="lever-container" id="lever" data-no-drag>
+      <div class="lever-rod" id="lever-rod">
+        <div class="lever-knob" id="lever-knob"></div>
+      </div>
+      <div class="lever-base"></div>
+    </div>
+  </div>
+
+  <div class="message w-label" id="message">Pull the lever!</div>
+
+  <script src="main.js"></script>
+</body>
+</html>
