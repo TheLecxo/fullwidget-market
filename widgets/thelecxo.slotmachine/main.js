@@ -9,6 +9,7 @@ var balance = startingCoins;
 var isSpinning = false;
 var isDragging = false;
 var hasSpun = false;
+var hasStoredBalance = false;
 
 var MAX_PULL = 70;
 var TRIGGER_PULL = 45;
@@ -19,10 +20,65 @@ var startY = 0;
 var currentPull = 0;
 var returnTimer = null;
 
-function getStorageKey() {
-  var inst = (typeof widget !== "undefined" && widget.instanceId) ? widget.instanceId : "default";
-  return "thelecxo.slotmachine." + inst + ".balance";
+/* ---------- i18n ---------- */
+
+var STRINGS = {
+  "en": {
+    balance: "Balance",
+    refill: "Refill",
+    pull: "Pull the lever!",
+    spinning: "Spinning...",
+    outOfCoins: "Out of coins!",
+    jackpot: "JACKPOT! +{n} Coins",
+    win: "You won +{n} Coins!",
+    tryAgain: "Try again!"
+  },
+  "zh-TW": {
+    balance: "餘額",
+    refill: "補充",
+    pull: "拉下拉桿！",
+    spinning: "轉動中...",
+    outOfCoins: "金幣用完了！",
+    jackpot: "大獎！+{n} 金幣",
+    win: "你贏了 +{n} 金幣！",
+    tryAgain: "再試一次！"
+  },
+  "zh-CN": {
+    balance: "余额",
+    refill: "补充",
+    pull: "拉下拉杆！",
+    spinning: "转动中...",
+    outOfCoins: "金币用完了！",
+    jackpot: "大奖！+{n} 金币",
+    win: "你赢了 +{n} 金币！",
+    tryAgain: "再试一次！"
+  }
+};
+
+function getLang() {
+  var loc = (typeof widget !== "undefined" && widget.locale) ? String(widget.locale) : (navigator.language || "en");
+  if (STRINGS[loc]) return loc;
+  var low = loc.toLowerCase();
+  if (low.indexOf("zh") === 0) {
+    return (/tw|hk|mo|hant/.test(low)) ? "zh-TW" : "zh-CN";
+  }
+  return "en";
 }
+
+var LANG = getLang();
+
+function t(key, n) {
+  var table = STRINGS[LANG] || STRINGS.en;
+  var str = table[key] || STRINGS.en[key] || key;
+  return n === undefined ? str : str.replace("{n}", formatNumber(n));
+}
+
+function applyStaticText() {
+  $("balance-label").textContent = t("balance");
+  $("refill").textContent = t("refill");
+}
+
+/* ---------- storage (widget.storage only) ---------- */
 
 function parseBalance(val) {
   if (val && typeof val === "object" && "value" in val) {
@@ -34,22 +90,7 @@ function parseBalance(val) {
   return num;
 }
 
-function applySettings(settings) {
-  if (!settings) return;
-  if (typeof settings.startingCoins === "number" && settings.startingCoins >= 20) {
-    startingCoins = settings.startingCoins;
-  }
-  if (typeof settings.spinCost === "number" && settings.spinCost >= 1) {
-    spinCost = settings.spinCost;
-  }
-  updateUI();
-}
-
 async function saveBalance(val) {
-  try {
-    localStorage.setItem(getStorageKey(), String(val));
-  } catch (err) {}
-
   try {
     if (typeof widget !== "undefined" && widget.storage && typeof widget.storage.set === "function") {
       await Promise.resolve(widget.storage.set("balance", val));
@@ -58,38 +99,39 @@ async function saveBalance(val) {
 }
 
 function loadBalance() {
-  var key = getStorageKey();
-  var localVal = null;
-
-  try {
-    localVal = parseBalance(localStorage.getItem(key));
-    if (localVal !== null && !hasSpun) {
-      balance = localVal;
-    }
-  } catch (err) {}
-
   updateUI();
-
   try {
     if (typeof widget !== "undefined" && widget.storage && typeof widget.storage.get === "function") {
       Promise.resolve(widget.storage.get("balance"))
         .then(function (val) {
           var stored = parseBalance(val);
           if (stored !== null) {
+            hasStoredBalance = true;
             if (!hasSpun) {
               balance = stored;
               updateUI();
             }
-            try {
-              localStorage.setItem(key, String(stored));
-            } catch (err) {}
-          } else if (localVal !== null) {
-            saveBalance(localVal);
           }
         })
         .catch(function () {});
     }
   } catch (err) {}
+}
+
+/* ---------- settings ---------- */
+
+function applySettings(settings) {
+  if (!settings) return;
+  if (typeof settings.startingCoins === "number" && settings.startingCoins >= 20) {
+    startingCoins = settings.startingCoins;
+    if (!hasStoredBalance && !hasSpun) {
+      balance = startingCoins;
+    }
+  }
+  if (typeof settings.spinCost === "number" && settings.spinCost >= 1) {
+    spinCost = settings.spinCost;
+  }
+  updateUI();
 }
 
 function formatNumber(n) {
@@ -106,9 +148,11 @@ function updateUI() {
   var outOfCoins = balance < spinCost && !isSpinning;
   $("refill").hidden = !outOfCoins;
   if (outOfCoins) {
-    $("message").textContent = "Out of coins!";
+    $("message").textContent = t("outOfCoins");
   }
 }
+
+/* ---------- reels ---------- */
 
 function getRandomSymbol() {
   return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
@@ -164,6 +208,8 @@ function stopReel(reel, finalSym) {
 for (var r = 0; r < reels.length; r++) {
   setStatic(reels[r], SYMBOLS[0]);
 }
+
+/* ---------- lever ---------- */
 
 var lever = $("lever");
 var rod = $("lever-rod");
@@ -243,10 +289,12 @@ $("refill").addEventListener("click", async function () {
   if (isSpinning) return;
   hasSpun = true;
   balance = startingCoins;
-  $("message").textContent = "Pull the lever!";
+  $("message").textContent = t("pull");
   updateUI();
   await saveBalance(balance);
 });
+
+/* ---------- game ---------- */
 
 async function spin() {
   if (isSpinning || balance < spinCost) return;
@@ -256,7 +304,7 @@ async function spin() {
   balance -= spinCost;
   updateUI();
   saveBalance(balance);
-  $("message").textContent = "Spinning...";
+  $("message").textContent = t("spinning");
 
   for (var i = 0; i < reels.length; i++) startReel(reels[i]);
 
@@ -271,17 +319,18 @@ async function spin() {
   var s2 = reels[1].dataset.symbol;
   var s3 = reels[2].dataset.symbol;
 
+  // Average return ~0.92x the spin cost (5 symbols: 3 of a kind 4%, 2 of a kind 48%)
   var win3 = spinCost * 5;
-  var win2 = spinCost * 2;
+  var win2 = Math.round(spinCost * 1.5);
 
   if (s1 === s2 && s2 === s3) {
     balance += win3;
-    $("message").textContent = "JACKPOT! +" + formatNumber(win3) + " Coins";
+    $("message").textContent = t("jackpot", win3);
   } else if (s1 === s2 || s2 === s3 || s1 === s3) {
     balance += win2;
-    $("message").textContent = "You won +" + formatNumber(win2) + " Coins!";
+    $("message").textContent = t("win", win2);
   } else {
-    $("message").textContent = "Try again!";
+    $("message").textContent = t("tryAgain");
   }
 
   await saveBalance(balance);
@@ -291,6 +340,9 @@ async function spin() {
 }
 
 function init() {
+  applyStaticText();
+  $("message").textContent = t("pull");
+
   try {
     if (typeof widget !== "undefined" && widget.settings) {
       applySettings(widget.settings.get());
@@ -304,6 +356,3 @@ function init() {
 }
 
 init();
-if (typeof widget === "undefined") {
-  window.addEventListener("DOMContentLoaded", init);
-}
