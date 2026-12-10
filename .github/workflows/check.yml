@@ -1,4 +1,4 @@
-# Every pull request: review the widgets it adds or changes, and make sure the market still builds.
+# Every pull request: review the widgets and themes it adds or changes, and make sure the market still builds.
 # Runs with read-only access and never runs the widgets' own code.
 name: 檢查組件 / Check widgets
 on:
@@ -15,10 +15,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # FullWidget's source: desks are checked against its built-in widgets, themes drawn with them
+      - uses: actions/checkout@v4
+        with:
+          repository: hmgvibe/FullWidget
+          ref: ${{ vars.FULLWIDGET_REF || 'main' }}
+          path: .fullwidget
       - name: 檢查改動的組件 / Check the changed widgets
-        run: node scripts/check.mjs --against origin/${{ github.base_ref }}
+        run: node scripts/check.mjs --against origin/${{ github.base_ref }} --fullwidget .fullwidget
         env:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           REPO_OWNER: ${{ github.repository_owner }}
-      - name: 試著打包全部組件 / Build everything
-        run: node scripts/build.mjs
+      - name: 試著打包全部組件和主題 / Build everything
+        run: node scripts/build.mjs --fullwidget .fullwidget

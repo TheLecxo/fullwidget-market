@@ -1,4 +1,5 @@
-/* FullWidget 組件市場 — the control center's language: graphite, one mint accent, monospaced figures. */
+/* FullWidget 市場 — the control center's language: graphite, one mint accent, monospaced figures. */
+[hidden] { display: none !important; }
 :root {
   --bg: #0e1013;
   --panel: #14171c;
@@ -58,6 +59,14 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; }
 .seg { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255, 255, 255, 0.03); }
 .seg button { border: 0; background: transparent; color: var(--muted); height: 28px; padding: 0 12px; border-radius: 6px; font-size: 13px; white-space: nowrap; }
 .seg button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+/* a tab each for widgets, plugins, desks and themes */
+.tabs { display: flex; gap: 4px; margin: 0 0 18px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs button { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border: 0; background: transparent;
+  color: var(--muted); font-size: 15px; white-space: nowrap; cursor: pointer; }
+.tabs button:hover { color: var(--fg); }
+.tabs button.on { color: var(--fg); font-weight: 600; }
+.tabs button.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+.tabs .num { font-size: 12px; font-weight: 400; color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 .chip { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; background: transparent; color: var(--muted); font-size: 13px; }
 .chip .num { font-size: 11.5px; color: var(--faint); }
@@ -163,3 +172,18 @@ dialog[open] { animation: rise 0.28s var(--slide); }
 pre.cmd { margin: 6px 0 0; padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); font-size: 13px; white-space: pre-wrap; word-break: break-all; }
 button.perm.link { border: 0; font: inherit; font-size: 12px; cursor: pointer; color: var(--fg); }
 button.perm.link:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* themes (FullWidget 2.0): a wide picture of a desktop in that theme */
+.looks-sec { background: linear-gradient(180deg, rgba(76, 194, 255, 0.06), transparent 70%); border-color: rgba(76, 194, 255, 0.18); }
+.looks { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.thumb.wide { aspect-ratio: 624 / 200; height: auto; padding: 0; overflow: hidden; }
+.thumb.wide img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; filter: none; }
+.thumb.wide.big { border-radius: 10px; }
+/* desks (FullWidget 2.0): a whole desktop, its picture as the screen was */
+.desks-sec { background: linear-gradient(180deg, rgba(125, 226, 196, 0.06), transparent 70%); border-color: rgba(125, 226, 196, 0.18); }
+.thumb.wide.screen { aspect-ratio: 16 / 10; }
+.desk-h { margin: 16px 0 0; font-size: 14px; }
+.desk-widgets { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; padding: 0; list-style: none; }
+.desk-widgets li { font-size: 12.5px; padding: 3px 9px; border-radius: 99px; background: rgba(127, 127, 127, 0.14); }
+/* the tab says what it is: the panel keeps only its line under it */
+.official-head h2 { display: none; }
