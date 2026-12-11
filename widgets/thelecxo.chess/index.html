@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="w-label" id="turnLabel">Turn</div>
+      <div class="status" id="status">White to move</div>
+    </div>
+    <div class="actions">
+      <button class="icon-btn" id="newGame" title="New game" aria-label="New game">&#8635;</button>
+    </div>
+  </header>
+  <main class="board" id="board" aria-label="Chess board"></main>
+  <section class="setup" id="setup" aria-label="Choose game difficulty">
+    <div class="setup-card">
+      <div class="w-label" id="setupLabel">New game</div>
+      <h2 id="setupTitle">Choose difficulty</h2>
+      <div class="difficulty-options">
+        <button class="difficulty-btn" data-difficulty="easy">
+          <strong data-level="easy">Easy</strong>
+          <span data-description="easy">Relaxed play</span>
+        </button>
+        <button class="difficulty-btn" data-difficulty="medium">
+          <strong data-level="medium">Medium</strong>
+          <span data-description="medium">Balanced play</span>
+        </button>
+        <button class="difficulty-btn" data-difficulty="hard">
+          <strong data-level="hard">Hard</strong>
+          <span data-description="hard">Strong play</span>
+        </button>
+      </div>
+    </div>
+  </section>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

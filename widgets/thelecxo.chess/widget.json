@@ -1,0 +1,60 @@
+{
+  "id": "thelecxo.chess",
+  "name": {
+    "en": "Chess",
+    "zh-TW": "國際象棋",
+    "zh-CN": "国际象棋"
+  },
+  "description": {
+    "en": "Play chess against a computer opponent",
+    "zh-TW": "與電腦對弈",
+    "zh-CN": "与电脑对弈"
+  },
+  "version": "1.0.0",
+  "author": "TheLecxo",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "category": "media",
+  "size": {
+    "width": 520,
+    "height": 566,
+    "minWidth": 300,
+    "minHeight": 346,
+    "maxWidth": 760,
+    "maxHeight": 806,
+    "resizable": true,
+    "grow": 1
+  },
+  "layer": "desktop",
+  "permissions": [],
+  "settings": [
+    {
+      "key": "playerColor",
+      "type": "select",
+      "label": {
+        "en": "Play as",
+        "zh-TW": "執棋方",
+        "zh-CN": "执棋方"
+      },
+      "default": "white",
+      "options": [
+        {
+          "value": "white",
+          "label": {
+            "en": "White",
+            "zh-TW": "白方",
+            "zh-CN": "白方"
+          }
+        },
+        {
+          "value": "black",
+          "label": {
+            "en": "Black",
+            "zh-TW": "黑方",
+            "zh-CN": "黑方"
+          }
+        }
+      ]
+    }
+  ]
+}

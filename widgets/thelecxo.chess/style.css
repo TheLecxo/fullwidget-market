@@ -1,0 +1,220 @@
+body {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(6px, 1.2cqh, 10px);
+  min-height: 0;
+  container-type: size;
+}
+
+body.setup-open .topbar,
+body.setup-open .board {
+  visibility: hidden;
+}
+
+.setup {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  padding: 14px;
+  background: var(--w-bg);
+  z-index: 10;
+}
+
+.setup.open {
+  display: grid;
+}
+
+.setup-card {
+  width: min(100%, 420px);
+  text-align: center;
+}
+
+.setup-card h2 {
+  margin: 6px 0 16px;
+  font-family: var(--w-font-title);
+  font-size: 1.25rem;
+}
+
+.difficulty-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.difficulty-btn {
+  min-height: 82px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--w-border);
+  border-radius: var(--w-radius);
+  background: var(--w-control-bg);
+  color: var(--w-fg);
+  cursor: pointer;
+}
+
+.difficulty-btn:hover,
+.difficulty-btn:focus-visible {
+  border-color: var(--w-accent);
+  background: var(--w-hover);
+  outline: none;
+}
+
+.difficulty-btn strong {
+  font-size: 1rem;
+}
+
+.difficulty-btn span {
+  color: var(--w-fg-muted);
+  font-size: 0.78rem;
+}
+
+.topbar {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.status {
+  margin-top: 2px;
+  font-family: var(--w-font-title);
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--w-border);
+  border-radius: 50%;
+  background: var(--w-control-bg);
+  color: var(--w-fg);
+  cursor: pointer;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.icon-btn:hover {
+  background: var(--w-hover);
+}
+
+.board {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 1;
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  overflow: hidden;
+  border: 1px solid var(--w-border);
+  border-radius: calc(var(--w-radius) * 0.65);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.14);
+  user-select: none;
+}
+
+.square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  min-width: 0;
+  min-height: 0;
+  font-family: "Segoe UI Symbol", "Arial Unicode MS", sans-serif;
+  line-height: 1;
+}
+
+.square.light {
+  background: #efefef;
+}
+
+.square.dark {
+  background: #777777;
+}
+
+.piece {
+  font-size: clamp(20px, 8.2cqw, 64px);
+  pointer-events: none;
+}
+
+.piece.white {
+  color: #ffffff;
+  text-shadow:
+    -1px -1px 0 #111111,
+    1px -1px 0 #111111,
+    -1px 1px 0 #111111,
+    1px 1px 0 #111111,
+    0 3px 2px rgba(0, 0, 0, 0.55);
+}
+
+.piece.black {
+  color: #171717;
+  text-shadow:
+    -1px -1px 0 #f3f3f3,
+    1px -1px 0 #f3f3f3,
+    -1px 1px 0 #f3f3f3,
+    1px 1px 0 #f3f3f3,
+    0 3px 2px rgba(0, 0, 0, 0.45);
+}
+
+.square.selected {
+  box-shadow: inset 0 0 0 4px #111111;
+}
+
+.square.legal::after {
+  content: "";
+  width: 28%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.72);
+  position: absolute;
+  opacity: 0.95;
+}
+
+.square.capture::after {
+  width: 72%;
+  height: 72%;
+  border: 3px solid #111111;
+  background: transparent;
+}
+
+.square.last {
+  background-image: linear-gradient(135deg,
+    rgba(20, 20, 20, 0.38),
+    rgba(255, 255, 255, 0.16));
+}
+
+.square.check {
+  background-image: radial-gradient(circle, rgba(20, 20, 20, 0.82), rgba(20, 20, 20, 0.18) 70%);
+}
+
+@container (max-height: 170px) {
+  .topbar {
+    min-height: 34px;
+  }
+
+  .status {
+    font-size: 0.9rem;
+  }
+
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+}
