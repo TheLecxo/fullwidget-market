@@ -57,6 +57,30 @@ body.setup-open .board {
   cursor: pointer;
 }
 
+.difficulty-btn,
+.icon-btn,
+.setup-back {
+  text-shadow: inherit;
+}
+
+.setup-back {
+  margin-top: 12px;
+  padding: 8px 18px;
+  border: 1px solid var(--w-border);
+  border-radius: var(--w-radius);
+  background: var(--w-control-bg);
+  color: var(--w-fg);
+  cursor: pointer;
+}
+
+.setup-back[hidden] {
+  display: none;
+}
+
+.setup-back:hover {
+  background: var(--w-hover);
+}
+
 .difficulty-btn:hover,
 .difficulty-btn:focus-visible {
   border-color: var(--w-accent);

@@ -18,6 +18,7 @@ let botThinking = false;
 let lastMove = null;
 let playerColor = widget.settings.get("playerColor") || "white";
 let difficulty = "medium";
+let hasGame = false;
 
 function text(en, zhTW, zhCN) {
   return widget.t({ en, "zh-TW": zhTW, "zh-CN": zhCN });
@@ -26,6 +27,8 @@ function text(en, zhTW, zhCN) {
 function saveGame() {
   widget.storage.set("fen", game.fen());
   widget.storage.set("lastMove", lastMove);
+  widget.storage.set("difficulty", difficulty);
+  widget.storage.set("playerColor", playerColor);
 }
 
 function isPlayerTurn() {
@@ -61,6 +64,7 @@ function renderSetup() {
     medium: text("Balanced play", "均衡對局", "均衡对局"),
     hard: text("Strong play", "高強度對局", "高强度对局"),
   };
+  document.getElementById("setupBack").textContent = text("Back", "返回", "返回");
   document.querySelectorAll("[data-level]").forEach(element => {
     element.textContent = labels[element.dataset.level];
   });
@@ -71,6 +75,7 @@ function renderSetup() {
 
 function openSetup() {
   renderSetup();
+  document.getElementById("setupBack").hidden = !hasGame;
   setupElement.classList.add("open");
   document.body.classList.add("setup-open");
 }
@@ -170,8 +175,7 @@ function evaluate() {
 function minimax(depth, alpha, beta) {
   if (depth === 0 || game.isGameOver()) return evaluate();
   const moves = game.moves({ verbose: true });
-  const botColor = playerColor === "white" ? BLACK : WHITE;
-  if (game.turn() === botColor) {
+  if (game.turn() === WHITE) {
     let best = -Infinity;
     for (const move of moves) {
       game.move(move);
@@ -206,7 +210,9 @@ function chooseBotMove() {
 
   for (const move of moves) {
     game.move(move);
-    const score = minimax(depth - 1, -Infinity, Infinity);
+    const score = maximizing
+      ? minimax(depth - 1, bestScore, Infinity)
+      : minimax(depth - 1, -Infinity, bestScore);
     game.undo();
     if (maximizing ? score > bestScore : score < bestScore) {
       bestScore = score;
@@ -246,19 +252,42 @@ function startGame(selectedDifficulty) {
   legalTargets = [];
   lastMove = null;
   botThinking = false;
+  hasGame = true;
   saveGame();
   render();
   if (playerColor === "black") scheduleBot();
 }
 
 async function loadGame() {
-  await widget.storage.remove("fen");
-  await widget.storage.remove("lastMove");
+  try {
+    const [fen, savedMove, savedDifficulty, savedColor] = await Promise.all([
+      widget.storage.get("fen"),
+      widget.storage.get("lastMove"),
+      widget.storage.get("difficulty"),
+      widget.storage.get("playerColor"),
+    ]);
+    if (fen && savedColor === playerColor) {
+      const restored = new Chess(fen);
+      game = restored;
+      lastMove = savedMove || null;
+      if (["easy", "medium", "hard"].includes(savedDifficulty)) difficulty = savedDifficulty;
+      hasGame = true;
+      render();
+      if (!game.isGameOver() && !isPlayerTurn()) scheduleBot();
+      return;
+    }
+  } catch (error) {
+    game = new Chess();
+    lastMove = null;
+    hasGame = false;
+  }
   render();
   openSetup();
 }
 
 newGameButton.addEventListener("click", newGame);
+
+document.getElementById("setupBack").addEventListener("click", closeSetup);
 
 document.querySelectorAll("[data-difficulty]").forEach(button => {
   button.addEventListener("click", () => startGame(button.dataset.difficulty));
@@ -267,7 +296,10 @@ document.querySelectorAll("[data-difficulty]").forEach(button => {
 widget.settings.onChange(settings => {
   const oldPlayerColor = playerColor;
   playerColor = settings.playerColor || "white";
-  if (oldPlayerColor !== playerColor) newGame();
+  if (oldPlayerColor !== playerColor) {
+    hasGame = false;
+    newGame();
+  }
   else render();
 });
 
